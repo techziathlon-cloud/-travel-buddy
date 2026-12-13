@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://travel-buddy-explorer.netlify.app/sitemap.xml
