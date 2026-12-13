@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Travel Buddy — app.js
-   Curated corridors, UI rendering, galleries, wishlist, saved trips,
-   30-minute reminder and the Quick Login gate before Google Maps.
+   Travel Buddy — app.js  (v2 · cinematic glass edition)
+   Corridors, highway-slot timeline, photo galleries + lightbox, analytics
+   board, wishlist / saved trips, and the Quick Login gate before Maps.
    Depends on taskBrain.js (window.TaskBrain).
    ========================================================================== */
 (function () {
@@ -9,201 +9,519 @@
 
   var TB = window.TaskBrain;
 
-  /* ---------------- Photos (Wikimedia Commons, stable redirect URLs) ----------------
-     Special:FilePath resolves a Commons file name to a resized image. Every file
-     name below was opened and checked visually on Commons on 13 Dec 2026. */
+  /* ---------------- Photos ----------------
+     Every file below is a Wikimedia Commons image that was opened and checked
+     by eye (Dec 2026). Pools marked rep:true are representative photos of a
+     dish or drink, not of the exact eatery; the UI labels them that way. */
+  var POOLS = {
+    pondy: { cap: "Puducherry seafront & White Town", rep: false, files: [
+      "Beach Promenade, Pondicherry, India.jpg",
+      "Pondicherry, Promenade Beach, Bay of Bengal, India.jpg",
+      "Pondicherry-French Quarter-WUS02277.jpg",
+      "Pondicherry-French Quarter-IMG 20250222 210519.jpg",
+      "Pondicherry-French Quarter-IMG 20250222 210633.jpg",
+      "Pondicherry-French Quarter-IMG 20250222 211216-Verbessert-RR.jpg",
+      "Pondicherry-Gandhi Monument-IMG 20250222 205032-Verbessert-RR.jpg",
+      "Puducherry-Sri Varadaraja Perumal Temple-IMG 20250222 213118-Verbessert-RR.jpg",
+      "Pondicherry, Promenade Beach, Rock Beach, India.jpg",
+      "Rock Beach-2-white town-pondicherry-India.jpg",
+      "Rock Beach-1-white town-pondicherry-India.jpg",
+      "View of Rock Beach (Puducherry Beach) 3.jpg",
+      "Rock Beach, in Pondicherry 06.jpg",
+      "Pondicherry-Rock beach aerial view.jpg",
+      "Pondicherry Beach view.jpg",
+      "Pondicherry beach walkway view 2.jpg",
+      "Pondicherry Beach, India.jpg",
+      "Rock Beach, in Pondicherry 10.jpg",
+      "View of Rock Beach (Puducherry Beach).jpg",
+      "Joseph Francois Dupleix statue-1-white town-pondicherry-India.jpg"
+    ] },
+    auroville: { cap: "Auroville & Matrimandir", rep: false, files: [
+      "View of Pondicherry Auroville Beach.jpg",
+      "Auroville - pondicherry.jpg",
+      "Auroville pondicherry.jpg",
+      "Earthen Jugs getting baked in sun at Auroville.jpg",
+      "Auroville beach , Pondicherry - panoramio.jpg",
+      "Auroville,puducherry,india - panoramio.jpg",
+      "Matrimandir at Auroville, Puducherry - Pink006.jpg",
+      "Town Hall of Auroville.jpg",
+      "The Matrimandir in Auroville, Tamil Nadu, India.jpg",
+      "Matrimandir, Auroville, Tamil Nadu, India (2015).jpg",
+      "Landscape near Auroville, Pondicherry.jpg",
+      "Auroville garden (6297264677).jpg",
+      "The drone view of Auroville.jpg",
+      "Auroville entrance, near Pondicherry.JPG",
+      "Matrimandir Auroville Dome.jpg",
+      "Matrimandir, Auroville 01.jpg",
+      "Matrimandir, Auroville 02.jpg",
+      "Matrimandir Auroville Pondicherry.jpg"
+    ] },
+    krp: { cap: "Krishnagiri (KRP Dam & hills)", rep: false, files: [
+      "Krishnagiri KRP Dam.jpg",
+      "KRISHNAGIRI DAM.jpg",
+      "Krishnagiri Dam.jpg",
+      "From-the-Krishnagiri-Flyover.jpg",
+      "Bargur, Krishnagiri Hills.JPG"
+    ] },
+    sbf: { cap: "South Indian breakfast", rep: true, files: [
+      "Masala dosa 01.jpg",
+      "Idli vada in sambar.jpg",
+      "South Indian Breakfast Idli Vada Sambar Chutney.JPG",
+      "Thatte Idli.jpg",
+      "Thatte Idli (2).jpg",
+      "Authentic South Indian Ghee Podi Thatte Idli Served on a Banana Leaf with Chutneys.jpg",
+      "Davanagere Benne Dosa.jpg",
+      "Benne dosa (butter dosa).jpg",
+      "Maddur vada.JPG",
+      "Maddur vade.jpg",
+      "Masala Dosa 2023.jpg",
+      "Dosa with Coconut Chutney.jpg",
+      "Masala Dosa.jpg",
+      "Kambu Dosa.jpg"
+    ] },
+    smeal: { cap: "South Indian meals", rep: true, files: [
+      "South Indian Banana Leaf Meal.jpg",
+      "A Thali, famous South Indian meal served on a banana leaf.jpg",
+      "South indian meals 24.jpg",
+      "A thali served on banana leaf during a wedding, south India.jpg"
+    ] },
+    jolada: { cap: "North Karnataka jolada rotti", rep: true, files: [
+      "Jolada rotti making - Stage06.jpg",
+      "Jolada rotti making - Stage05.jpg",
+      "Jolada rotti making - Stage04.jpg"
+    ] },
+    kaapi: { cap: "South Indian filter coffee", rep: true, files: [
+      "Foaming filter coffee.jpg",
+      "Indian filter coffee in Dabarah.jpg",
+      "South Indian Filter Kaapi aka Coffee 01.jpg"
+    ] },
+    tvm: { cap: "Tiruvannamalai (Arunachaleswarar Temple)", rep: false, files: [
+      "Tiruvannamalai Temple Gopuram.jpg",
+      "ARUNACHALESWARAR - panoramio.jpg",
+      "Tiruvannamalai arunachaleswarar kovil.jpg",
+      "Thiruvannamalai, Arunachalesvara Temple, Annamalaiyar Temple, India.jpg",
+      "Tiruvannamalai, Temple, India.jpg",
+      "Tiruvannamalai 1.jpg",
+      "Tiruvannamalai Arunachalam (5) 2024.jpg",
+      "Tiruvannamalai temple.jpg",
+      "Tiruvannamalai temples.jpg"
+    ] },
+    gingee: { cap: "Gingee Fort", rep: false, files: [
+      "Gingee Fort panorama.jpg",
+      "Gingee Raja fort.jpg",
+      "Venkatramana Temple-Gingee Fort.jpg",
+      "Gingee Fort or Senji Fort.jpg",
+      "Gingee 2010 DSC05978 (5032425846).jpg",
+      "Gingee Fort.jpg",
+      "Gingee 2010 DSC05919 20 21HDRI tonemapped (5032354764).jpg",
+      "Gingee Fort hill.JPG",
+      "Gingee Fort 03.JPG"
+    ] },
+    chitra: { cap: "Chitradurga Fort", rep: false, files: [
+      "Ramparts of the Fort, Chitradurga.jpg",
+      "Chitradurga fort Image (10), Karnataka, India.jpg",
+      "Chitradurga fort Image (8), Karnataka, India.jpg",
+      "Chitradurga fort Image (7), Karnataka, India.jpg",
+      "Chitradurga Fort or Chitradoorg from the Ancient times.jpg",
+      "Chitradurga fort Image (12), Karnataka, India.jpg",
+      "Chitradurga fort Image (9), Karnataka, India.jpg",
+      "Chitradurga fort Image (5), Karnataka, India.jpg",
+      "Chitradurga fort Image (14), Karnataka, India.jpg",
+      "Chitradurga fort Image (11), Karnataka, India.jpg",
+      "Chitradurga fort Image (16), Karnataka, India.jpg",
+      "Chitradurga fort Image (13), Karnataka, India.jpg",
+      "Chitradurga fort Image (18), Karnataka, India.jpg",
+      "Chitradurga fort Image (4), Karnataka, India.jpg",
+      "Chitradurga fort Image (15), Karnataka, India.jpg"
+    ] },
+    unkal: { cap: "Unkal Lake, Hubballi", rep: false, files: [
+      "Unkal lake.jpg",
+      "Unkal Lake near Chandramouleshwara temple hubli.JPG",
+      "Unakal Lake in Hubli, Karnataka, India..jpg"
+    ] },
+    dudh: { cap: "Dudhsagar Falls", rep: false, files: [
+      "Dudhsagar Falls,Goa.jpg",
+      "Dudhsagar falls (4266264965).jpg",
+      "Dudhsagar falls (4267012126).jpg",
+      "Doodhsagar Fall.jpg",
+      "Dudhsagar waterfalls1.jpg",
+      "Dudhsagar Waterfall.JPG",
+      "Dudhsagar falls from train.jpg",
+      "Dudhsagar Falls.jpg",
+      "Dudhsagar Falls walk, Goa vrvbgoa2k24 (59).jpg",
+      "Dudhsagar Falls FullView.jpg",
+      "Dudhsagar Falls walk, Goa vrvbgoa2k24 (24).jpg"
+    ] },
+    goa: { cap: "Panaji & Old Goa", rep: false, files: [
+      "Streets of Fontainhas, Panaji (03).jpg",
+      "Fort Aguada, Goa, India.jpg",
+      "Calangute-beach.jpg",
+      "Aguada Fort Top View, North Goa.jpg",
+      "Panaji, Goa, India, Fishing boats, Mandovi River.jpg",
+      "Panaji, Goa, India, Sunset, Mandovi River.jpg",
+      "Our Lady of the Immaculate Conception Church, Panaji at night.jpg",
+      "Panaji, nostra signora dell'immacolata concezione, esterno 04.jpg"
+    ] },
+    palolem: { cap: "Palolem Beach, South Goa", rep: false, files: [
+      "Palolem beach.jpg",
+      "Sunloungers at Palolem beach.jpg",
+      "Palolem Beach, South Goa.jpg",
+      "Rocks on Palolem Beach South Goa.jpg",
+      "Palolem Beach.jpg",
+      "Palolem Beach Butterfly Island.jpg",
+      "Palolem Sunset.JPG",
+      "Rock formation, Palolem Beach.jpg",
+      "Palolem Beach (5580920479).jpg",
+      "Palolem Beach, south Goa.jpg",
+      "Palolem - panoramio.jpg"
+    ] },
+    lonavala: { cap: "Lonavala hills", rep: false, files: [
+      "Lonavala Hills seen from train.jpg",
+      "Lonavla 06.JPG",
+      "Lonavla Lions point.jpg",
+      "Lonavla view.jpg",
+      "Lonavla-tigerpoint.jpg",
+      "Lonavala waterfalls.jpg",
+      "Pune to lonavala scenic beauty.jpg",
+      "Lonavala Valley (51430499813).jpg",
+      "KHANDALA AND LONAVALA VALLEYS 1.jpg",
+      "Lonavala mountains.jpg",
+      "Sunset at Lonavala Hills, Pune.jpg"
+    ] },
+    khandala: { cap: "Khandala Ghat (Bhor Ghat)", rep: false, files: [
+      "View from Khandala Ghat (2660506089).jpg",
+      "Khandala ghat during rains.jpg",
+      "Khandala Ghat (2660479377).jpg",
+      "Lonavala - Khandala Ghat - panoramio.jpg",
+      "Khandala Ghat - panoramio.jpg",
+      "Khandala Ghat, Lonavala - panoramio.jpg",
+      "Khandala-5.JPG",
+      "Khandala Ghat, Mumbai Pune Exp Way - panoramio.jpg",
+      "Khandala Ghat, Mumbai Pune Exp Way - panoramio (1).jpg",
+      "Khandala Ghat, Mumbai Pune Exp Way - panoramio (2).jpg",
+      "View of Western ghats, from Rajmachi point Khandala, on the Mumbai-Pune expressway.jpg",
+      "Khandala Ghats - panoramio.jpg"
+    ] },
+    vadapav: { cap: "Vada pav & misal pav", rep: true, files: [
+      "Vada pav and Misal pav.jpg"
+    ] },
+    panch: { cap: "Panchgani & Table Land", rep: false, files: [
+      "Panchghani Hill.jpg",
+      "Table Top View from Panchgani Pune.jpg",
+      "View from Panchgani, Maharashtra.jpg",
+      "Panchgani.jpg",
+      "Scenic Panchgani.jpg"
+    ] },
+    straw: { cap: "Mahabaleshwar strawberry farms", rep: false, files: [
+      "Strawberry Farm, Mahabaleshwar 5.jpg",
+      "Strawberry Farm, Mahabaleshwar 2.jpg",
+      "Strawberry Farm, Mahabaleshwar 6.jpg",
+      "Strawberry Farm, Mahabaleshwar 4.jpg",
+      "Strawberry Cream, Mahabaleshwar 1.jpg"
+    ] },
+    mahab: { cap: "Mahabaleshwar viewpoints", rep: false, files: [
+      "Mahabaleshwar-scene.jpg",
+      "View from the Bastion, Pratapgarh Fort, Mahabaleshwar, Maharashtra.jpg",
+      "Sunset Dhom Lake, Mahabaleshwar 03.jpg"
+    ] },
+    neem: { cap: "Neemrana Fort-Palace & stepwell", rep: false, files: [
+      "Neemrana stepwell.jpg",
+      "Neemrana-Fort-Palace-Hills-Alwar-Rajasthan.jpg",
+      "Stepwell neemrana india.JPG",
+      "Rani ki Baoli, a step well some distance from the Neemrana Fort Palace.jpg",
+      "Neemrana fort.jpg",
+      "Neemrana Fort2.jpg",
+      "Neemrana Fort Palace entrance.jpg",
+      "Neemrana Fort Palace.jpg",
+      "Neemrana Palace, RJ.jpg",
+      "A view from neemrana fort.jpg",
+      "Neemrana Fort 2.jpg",
+      "Neemrana Fort-Palace, Rajasthan.jpg"
+    ] },
+    paratha: { cap: "North Indian parathas", rep: true, files: [
+      "Mooli Paratha.jpg",
+      "Aloo Paratha (91787).jpg",
+      "Aloor paratha.jpg"
+    ] },
+    chai: { cap: "Masala chai in kulhad", rep: true, files: [
+      "Masala chai served in two earthen kulhad cups on tray.jpg"
+    ] },
+    amer: { cap: "Amer (Amber) Fort", rep: false, files: [
+      "Jaipur 03-2016 02 Amber Fort.jpg",
+      "Jaipur 03-2016 05 Amber Fort.jpg",
+      "Jaipur 03-2016 04 Amber Fort.jpg",
+      "20191219 Fort Amber, Amer, Jaipur 0955 9481.jpg",
+      "20191219 Amber Fort, Amer, Jaipur 1019 9533.jpg",
+      "Amber Palace on Hill, Amber.jpg",
+      "Amber Palace on Hill, Amber Jaipur.JPG",
+      "Amber Palace on Hill, Amber, Jaipur, Rajasthan, India.jpg",
+      "Amber Palace on a Cloudy Day.jpg",
+      "Amber palace, Jaipur.jpg",
+      "Amber Palace 901.jpg"
+    ] },
+    jal: { cap: "Jal Mahal, Man Sagar Lake", rep: false, files: [
+      "Jal Mahal Jaipur Rajasthan India.jpg",
+      "Jal Mahal, Jaipur 2017-07-21.jpg",
+      "Jaipur 03-2016 39 Jal Mahal - Water Palace.jpg",
+      "Jaipur, Jal Mahal.jpg",
+      "Jal Mahal Palace in Jaipur, 20191218 1427 9226.jpg",
+      "Man Sagar Lake with Jal Mahal Palace, Jaipur, 20191218 1427 9225.jpg",
+      "Jal Mahal, Jaipur, 2024.jpg",
+      "Jal Mahal (Jaipur).jpg",
+      "Jal Mahal, Jaipur (2).jpg"
+    ] },
+    hawa: { cap: "Hawa Mahal, Jaipur", rep: false, files: [
+      "Jaipur 03-2016 27 Hawa Mahal - Palace of the Winds.jpg",
+      "Hawa Mahal (The Palace of Winds) in Jaipur, 20191218 1201 9174.jpg",
+      "20191218, Hawa Mahal (The Palace of Winds) in Jaipur, 1128 9119.jpg",
+      "Hawa Mahal east facade (14-07-2022).jpg",
+      "20191218 Hawa Mahal (The Palace of Winds) in Jaipur, 1150 9148.jpg",
+      "East facade Hawa Mahal Jaipur from ground level (July 2022) - img 01.jpg",
+      "Hawa Mahal 2011.jpg",
+      "Hawa Mahal 2025.jpg",
+      "Hawa Mahal. Jaipur, India (23000372653).jpg",
+      "Hawa Mahal, Pink City of Jaipur, India.jpg"
+    ] },
+    raj: { cap: "Rajasthani thali & dal baati", rep: true, files: [
+      "Dal Baati Rajwadi Thali.jpg",
+      "A traditional Rajasthani Thali.JPG",
+      "Daal baati and gatte ki sabji.jpg",
+      "Rajasthani Food.JPG",
+      "Dal batti churma.jpg",
+      "Dal-Batti-Churma.jpg",
+      "Dal Bati Choorma.jpg",
+      "Rajasthani Dal Bati Churma - Gurugram - Haryana - 03.jpg",
+      "Traditional Rajasthani Thali-Jaipur-Rajastan-001.jpg",
+      "Dal bati churma.jpg",
+      "Dal Baati 2.jpg",
+      "Dal Baati.jpg",
+      "Daal Bati at Bikaner.jpg"
+    ] }
+  };
+
+  var W = { thumb: 330, main: 1280, full: 1920 };
   function wm(file, width) {
     return "https://commons.wikimedia.org/wiki/Special:FilePath/" +
-      encodeURIComponent(file) + "?width=" + (width || 960);
+      encodeURIComponent(file) + "?width=" + width;
   }
-  function photos(list) { return list.map(function (f) { return { file: f, src: wm(f), thumb: wm(f, 160) }; }); }
+  function commonsPage(file) {
+    return "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_"));
+  }
 
   var FALLBACK_IMG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A6ABF"/><stop offset="1" stop-color="#27A5A4"/></linearGradient></defs><rect width="640" height="400" fill="url(#g)"/><path d="M0 300 L160 180 L260 250 L380 130 L520 240 L640 170 L640 400 L0 400Z" fill="#0F172A" opacity=".35"/><circle cx="500" cy="90" r="34" fill="#F8FAFC" opacity=".85"/><text x="32" y="370" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="#F8FAFC">Travel Buddy</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A6ABF"/><stop offset=".55" stop-color="#27A5A4"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><path d="M0 700 L380 430 L640 600 L960 330 L1280 560 L1600 400 L1600 900 L0 900Z" fill="#080D1A" opacity=".45"/><circle cx="1240" cy="220" r="80" fill="#F8FAFC" opacity=".8"/></svg>'
   );
+
+  /** Build a gallery: the stop's own pools first, then other corridor photos
+      (captioned with their real place) until it holds at least MIN photos. */
+  var MIN_PHOTOS = 15, MAX_PHOTOS = 24;
+  function gallery(own, fill) {
+    var out = [], seen = {};
+    function take(key) {
+      var p = POOLS[key]; if (!p) return;
+      p.files.forEach(function (f) {
+        if (seen[f] || out.length >= MAX_PHOTOS) return;
+        seen[f] = 1;
+        out.push({ file: f, caption: p.cap, rep: !!p.rep });
+      });
+    }
+    own.forEach(take);
+    var ownCount = out.length;
+    for (var i = 0; i < (fill || []).length && out.length < MIN_PHOTOS; i++) take(fill[i]);
+    out.ownCount = ownCount;
+    return out;
+  }
 
   /* ---------------- Cities (for custom routes) ---------------- */
   var CITIES = {
-    "Bengaluru":      { name: "Bengaluru", lat: 12.9716, lng: 77.5946, mapsQuery: "Bengaluru, Karnataka" },
-    "Puducherry":     { name: "Puducherry", lat: 11.9416, lng: 79.8083, mapsQuery: "Puducherry" },
-    "Goa":            { name: "Goa (Panaji)", lat: 15.4909, lng: 73.8278, mapsQuery: "Panaji, Goa" },
-    "Coorg":          { name: "Coorg (Madikeri)", lat: 12.4244, lng: 75.7382, mapsQuery: "Madikeri, Karnataka" },
-    "Mysuru":         { name: "Mysuru", lat: 12.2958, lng: 76.6394, mapsQuery: "Mysuru, Karnataka" },
-    "Chennai":        { name: "Chennai", lat: 13.0827, lng: 80.2707, mapsQuery: "Chennai, Tamil Nadu" },
-    "Hyderabad":      { name: "Hyderabad", lat: 17.3850, lng: 78.4867, mapsQuery: "Hyderabad, Telangana" },
-    "Kochi":          { name: "Kochi", lat: 9.9312, lng: 76.2673, mapsQuery: "Kochi, Kerala" },
-    "Ooty":           { name: "Ooty", lat: 11.4102, lng: 76.6950, mapsQuery: "Ooty, Tamil Nadu" },
-    "Hampi":          { name: "Hampi", lat: 15.3350, lng: 76.4600, mapsQuery: "Hampi, Karnataka" },
-    "Chikkamagaluru": { name: "Chikkamagaluru", lat: 13.3161, lng: 75.7720, mapsQuery: "Chikkamagaluru, Karnataka" }
+    "Bengaluru":     { name: "Bengaluru", lat: 12.9716, lng: 77.5946, mapsQuery: "Bengaluru, Karnataka" },
+    "Puducherry":    { name: "Puducherry", lat: 11.9416, lng: 79.8083, mapsQuery: "Puducherry" },
+    "Goa":           { name: "Goa (Panaji)", lat: 15.4909, lng: 73.8278, mapsQuery: "Panaji, Goa" },
+    "Mumbai":        { name: "Mumbai", lat: 19.0760, lng: 72.8777, mapsQuery: "Mumbai, Maharashtra" },
+    "Mahabaleshwar": { name: "Mahabaleshwar", lat: 17.9237, lng: 73.6586, mapsQuery: "Mahabaleshwar, Maharashtra" },
+    "Delhi":         { name: "Delhi", lat: 28.6139, lng: 77.2090, mapsQuery: "New Delhi, Delhi" },
+    "Jaipur":        { name: "Jaipur", lat: 26.9124, lng: 75.7873, mapsQuery: "Jaipur, Rajasthan" },
+    "Pune":          { name: "Pune", lat: 18.5204, lng: 73.8567, mapsQuery: "Pune, Maharashtra" },
+    "Mysuru":        { name: "Mysuru", lat: 12.2958, lng: 76.6394, mapsQuery: "Mysuru, Karnataka" },
+    "Chennai":       { name: "Chennai", lat: 13.0827, lng: 80.2707, mapsQuery: "Chennai, Tamil Nadu" },
+    "Hyderabad":     { name: "Hyderabad", lat: 17.3850, lng: 78.4867, mapsQuery: "Hyderabad, Telangana" },
+    "Kochi":         { name: "Kochi", lat: 9.9312, lng: 76.2673, mapsQuery: "Kochi, Kerala" },
+    "Coorg":         { name: "Coorg (Madikeri)", lat: 12.4244, lng: 75.7382, mapsQuery: "Madikeri, Karnataka" },
+    "Ooty":          { name: "Ooty", lat: 11.4102, lng: 76.6950, mapsQuery: "Ooty, Tamil Nadu" },
+    "Agra":          { name: "Agra", lat: 27.1767, lng: 78.0081, mapsQuery: "Agra, Uttar Pradesh" }
   };
   var CITY_ALIASES = {
     "bangalore": "Bengaluru", "bengaluru": "Bengaluru", "blr": "Bengaluru",
     "pondicherry": "Puducherry", "pondy": "Puducherry", "puducherry": "Puducherry",
     "goa": "Goa", "panaji": "Goa", "panjim": "Goa",
-    "coorg": "Coorg", "kodagu": "Coorg", "madikeri": "Coorg",
+    "mumbai": "Mumbai", "bombay": "Mumbai", "mahabaleshwar": "Mahabaleshwar",
+    "delhi": "Delhi", "new delhi": "Delhi", "jaipur": "Jaipur", "pune": "Pune", "poona": "Pune",
     "mysore": "Mysuru", "mysuru": "Mysuru", "chennai": "Chennai", "madras": "Chennai",
-    "hyderabad": "Hyderabad", "kochi": "Kochi", "cochin": "Kochi", "ooty": "Ooty", "udhagamandalam": "Ooty",
-    "hampi": "Hampi", "chikmagalur": "Chikkamagaluru", "chikkamagaluru": "Chikkamagaluru"
+    "hyderabad": "Hyderabad", "kochi": "Kochi", "cochin": "Kochi",
+    "coorg": "Coorg", "madikeri": "Coorg", "ooty": "Ooty", "agra": "Agra"
   };
 
-  /* ---------------- Curated corridors ---------------- */
+  /* ---------------- Curated corridors ----------------
+     type: breakfast | scenic | lunch | tea. Distances, tolls and costs are
+     editable estimates; the UI says so. */
   var CORRIDORS = [
     {
-      id: "blr-pondy",
-      label: "Bengaluru → Puducherry",
-      from: "Bengaluru", to: "Puducherry",
-      km: 310, tollOneWay: 350,
-      tollNote: "Estimate for a car via Electronic City, Attibele and Krishnagiri plazas, then state highways via Tiruvannamalai. Check NHAI's Rajmargyatra app for today's rates.",
-      bestLeave: { time: "05:30", reason: "Clear Hosur Road and Electronic City before 7 AM, breakfast near Krishnagiri around 7:30, and reach Puducherry by early afternoon." },
-      via: "via Krishnagiri, Tiruvannamalai and Gingee",
+      id: "blr-pondy", code: "BLR → PDY", label: "Bengaluru → Puducherry",
+      from: "Bengaluru", to: "Puducherry", km: 310, tollOneWay: 350, region: "tn_coast",
+      via: "NH 44 · Krishnagiri · Tiruvannamalai · Gingee",
+      thumb: "Beach Promenade, Pondicherry, India.jpg",
+      bestLeave: { time: "05:30" },
+      traffic: "Hosur Road and Electronic City jam from about 7:30 AM; a 5:30 start puts breakfast at Krishnagiri around 7.",
+      tollNote: "Car estimate for the Electronic City, Attibele and Krishnagiri plazas. Confirm today's rates on NHAI's Rajmargyatra app.",
       dest: {
-        blurb: "French Quarter lanes, a seaside promenade and slow cafés. Walk Rock Beach at sunrise and White Town after dark.",
-        photos: photos([
-          "Beach Promenade, Pondicherry, India.jpg",
-          "Pondicherry, Promenade Beach, Bay of Bengal, India.jpg",
-          "Pondicherry-French Quarter-WUS02277.jpg"
-        ])
+        blurb: "French Quarter lanes, a sea-facing promenade and slow cafés. Walk Rock Beach at sunrise and White Town after dark.",
+        photos: gallery(["pondy", "auroville"])
       },
       stops: [
-        { id: "krp-dam", type: "scenic", name: "Krishnagiri (KRP) Dam", lat: 12.4847, lng: 78.1852,
-          mapsQuery: "KRP Dam, Krishnagiri, Tamil Nadu", costPP: 0,
-          desc: "Wide reservoir views a few minutes off NH44. A calm place to stretch after the city exit.",
-          photos: photos(["Krishnagiri KRP Dam.jpg", "KRISHNAGIRI DAM.jpg", "Krishnagiri Dam.jpg"]) },
-        { id: "kgi-breakfast", type: "breakfast", name: "Krishnagiri highway breakfast", lat: 12.5186, lng: 78.2137,
-          mapsQuery: "Krishnagiri, Tamil Nadu", costPP: 150,
-          desc: "Pure-veg highway restaurants cluster around the Krishnagiri bypass: idli-vada, ghee roast dosa and strong filter coffee.",
-          photos: photos(["Masala dosa 01.jpg", "Idli vada in sambar.jpg", "South Indian Breakfast Idli Vada Sambar Chutney.JPG"]) },
-        { id: "tvm-temple", type: "scenic", name: "Arunachaleswarar Temple, Tiruvannamalai", lat: 12.2319, lng: 79.0677,
-          mapsQuery: "Arunachaleswarar Temple, Tiruvannamalai", costPP: 0,
-          desc: "One of South India's largest temple complexes, with towering gopurams beneath Arunachala hill. Dress modestly; footwear stays outside.",
-          photos: photos(["Tiruvannamalai Temple Gopuram.jpg", "ARUNACHALESWARAR - panoramio.jpg", "Tiruvannamalai arunachaleswarar kovil.jpg"]) },
-        { id: "tvm-lunch", type: "lunch", name: "Tiruvannamalai banana-leaf meals", lat: 12.2253, lng: 79.0747,
-          mapsQuery: "Tiruvannamalai, Tamil Nadu", costPP: 250,
-          desc: "Early-lunch option: unlimited Tamil meals on a banana leaf with sambar, rasam, kootu and payasam. Temple-town messes start serving from about 11:30 AM.",
-          photos: photos(["South Indian Banana Leaf Meal.jpg", "A Thali, famous South Indian meal served on a banana leaf.jpg", "South indian meals 24.jpg"]) },
-        { id: "gingee", type: "scenic", name: "Gingee Fort", lat: 12.2531, lng: 79.4169,
-          mapsQuery: "Gingee Fort, Tamil Nadu", costPP: 25,
-          desc: "The 'Troy of the East': three fortified hills joined by walls. Rajagiri's climb takes about 90 minutes return; the lower ramparts take 20.",
-          photos: photos(["Gingee Fort panorama.jpg", "Gingee Raja fort.jpg", "Fort of Raje Ghur, Gingee.jpg"]) },
-        { id: "tindivanam-coffee", type: "coffee", name: "Tindivanam filter-coffee break", lat: 12.2340, lng: 79.6550,
-          mapsQuery: "Tindivanam, Tamil Nadu", costPP: 60,
-          desc: "Last highway town before the coast. A tumbler of frothy degree coffee keeps the driver sharp for the final stretch.",
-          photos: photos(["Foaming filter coffee.jpg", "Indian filter coffee in Dabarah.jpg", "South Indian Filter Kaapi aka Coffee 01.jpg"]) },
-        { id: "auroville", type: "lunch", name: "Auroville lunch & Matrimandir", lat: 12.0070, lng: 79.8106,
-          mapsQuery: "Auroville Visitors Centre", costPP: 300,
-          desc: "Wholesome, mostly organic lunch at the Visitors Centre cafés, then the viewing point for the golden Matrimandir. Free entry; passes are issued at the centre.",
-          photos: photos(["Matrimandir, Auroville 01.jpg", "Matrimandir, Auroville 02.jpg", "Matrimandir Auroville Pondicherry.jpg"]) }
-      ],
-      defaultSelected: ["kgi-breakfast", "tvm-temple", "gingee", "tindivanam-coffee", "auroville"]
+        { id: "kgi-breakfast", type: "breakfast", name: "Krishnagiri breakfast halt", town: "Krishnagiri · NH 44",
+          lat: 12.5186, lng: 78.2137, mapsQuery: "Krishnagiri, Tamil Nadu", costPP: 150, on: true,
+          blurb: "Idli, vada and dosa at highway darshinis near the KRP Dam turn-off, about 90 minutes out of Bengaluru.",
+          photos: gallery(["krp", "sbf"]) },
+        { id: "tvm-temple", type: "scenic", name: "Arunachaleswarar Temple", town: "Tiruvannamalai",
+          lat: 12.2319, lng: 79.0677, mapsQuery: "Arunachaleswarar Temple, Tiruvannamalai", costPP: 0, on: true,
+          blurb: "One of India's largest temple complexes, beneath Arunachala hill. Dress modestly; footwear is left at the gate.",
+          photos: gallery(["tvm"], ["gingee", "krp"]) },
+        { id: "gingee", type: "scenic", name: "Gingee Fort", town: "Gingee (Senji)",
+          lat: 12.2530, lng: 79.4170, mapsQuery: "Gingee Fort", costPP: 0, on: true,
+          blurb: "A citadel spread over three hills. The Rajagiri climb takes 1.5–2 hours; the lower fort and Kalyana Mahal take about 30 minutes.",
+          photos: gallery(["gingee"], ["tvm"]) },
+        { id: "tindivanam-tea", type: "tea", name: "Filter coffee break", town: "Tindivanam",
+          lat: 12.2340, lng: 79.6550, mapsQuery: "Tindivanam, Tamil Nadu", costPP: 40, on: true,
+          blurb: "Stretch your legs with a tumbler of filter kaapi before the last hour to the coast.",
+          photos: gallery(["kaapi"], ["gingee", "auroville"]) },
+        { id: "auroville-lunch", type: "lunch", name: "Lunch at Auroville", town: "Auroville",
+          lat: 12.0070, lng: 79.8106, mapsQuery: "Auroville Visitors Centre", costPP: 350, on: true,
+          blurb: "Cafés at the Visitors Centre. The Matrimandir viewing point is a 1 km walk; collect the free pass at the centre.",
+          photos: gallery(["auroville", "smeal"]) }
+      ]
     },
     {
-      id: "blr-goa",
-      label: "Bengaluru → Goa",
-      from: "Bengaluru", to: "Goa",
-      km: 590, tollOneWay: 1050,
-      tollNote: "Estimate for a car on NH48 to Hubballi (roughly 8 FASTag plazas), then via Dharwad, Anmod Ghat and Ponda. Check NHAI's Rajmargyatra app for today's rates.",
-      bestLeave: { time: "05:00", reason: "A 590 km day. Leave by 5 AM to clear Tumakuru Road before traffic and cross Anmod Ghat in daylight." },
-      via: "via Tumakuru, Chitradurga, Hubballi and Anmod Ghat",
+      id: "blr-goa", code: "BLR → GOI", label: "Bengaluru → Goa",
+      from: "Bengaluru", to: "Goa", km: 590, tollOneWay: 1050, region: "ghats",
+      via: "NH 48 · Chitradurga · Hubballi · Anmod Ghat",
+      thumb: "Palolem beach.jpg",
+      bestLeave: { time: "05:00" },
+      traffic: "Leave by 5 AM to clear Tumakuru Road before the 7 AM build-up and finish the Anmod Ghat in daylight.",
+      tollNote: "Car estimate for the NH 48 plazas to Hubballi plus the Goa border. Confirm on Rajmargyatra.",
       dest: {
-        blurb: "Portuguese-era Fontainhas, Fort Aguada at sunset and the long sands of Calangute. Monsoon turns the hinterland emerald.",
-        photos: photos([
-          "Streets of Fontainhas, Panaji (03).jpg",
-          "Fort Aguada, Goa, India.jpg",
-          "Calangute-beach.jpg",
-          "Aguada Fort Top View, North Goa.jpg"
-        ])
+        blurb: "Panaji's Latin Quarter, river sunsets on the Mandovi, and South Goa's calm crescent at Palolem.",
+        photos: gallery(["goa", "palolem"])
       },
       stops: [
-        { id: "kyatsandra", type: "breakfast", name: "Kyatsandra thatte idli, Tumakuru", lat: 13.3197, lng: 77.1386,
-          mapsQuery: "Kyatsandra, Tumakuru, Karnataka", costPP: 120,
-          desc: "Plate-sized, cloud-soft thatte idlis with butter and chutney, right on NH48. A Bengaluru road-trip ritual.",
-          photos: photos(["Thatte Idli.jpg", "Thatte Idli (2).jpg", "Authentic South Indian Ghee Podi Thatte Idli Served on a Banana Leaf with Chutneys.jpg"]) },
-        { id: "chitradurga", type: "scenic", name: "Chitradurga Fort", lat: 14.2186, lng: 76.3990,
-          mapsQuery: "Chitradurga Fort, Karnataka", costPP: 25,
-          desc: "Seven rings of granite walls wrapped around boulder hills. Go early: the rocks heat up fast after 11 AM.",
-          photos: photos(["Ramparts of the Fort, Chitradurga.jpg", "Chitradurga fort Image (10), Karnataka, India.jpg", "Chitradurga fort Image (8), Karnataka, India.jpg"]) },
-        { id: "davanagere", type: "breakfast", name: "Davanagere benne dosa", lat: 14.4644, lng: 75.9218,
-          mapsQuery: "Davanagere, Karnataka", costPP: 140,
-          desc: "Late-breakfast option: the city's famous butter-crisp dosas with potato palya and coconut chutney.",
-          photos: photos(["Davanagere Benne Dosa.jpg", "Benne dosa (butter dosa).jpg", "Masala dosa 01.jpg"]) },
-        { id: "hubballi-lunch", type: "lunch", name: "Hubballi North Karnataka oota", lat: 15.3647, lng: 75.1240,
-          mapsQuery: "Hubballi, Karnataka", costPP: 220,
-          desc: "Jolada rotti (jowar flatbread) with ennegai brinjal, kaalu palya and curd: hearty, wholesome and very local.",
-          photos: photos(["Jolada rotti making - Stage06.jpg", "Jolada rotti making - Stage05.jpg", "A thali served on banana leaf during a wedding, south India.jpg"]) },
-        { id: "unkal", type: "coffee", name: "Unkal Lake, Hubballi", lat: 15.3720, lng: 75.1060,
-          mapsQuery: "Unkal Lake, Hubballi", costPP: 60,
-          desc: "Lakeside promenade with a Swami Vivekananda statue. A shaded coffee break before the ghat section.",
-          photos: photos(["Unkal lake.jpg", "Unkal Lake near Chandramouleshwara temple hubli.JPG", "Unakal Lake in Hubli, Karnataka, India..jpg"]) },
-        { id: "mollem", type: "scenic", name: "Mollem & Dudhsagar Falls", lat: 15.3900, lng: 74.2290,
-          mapsQuery: "Mollem, Goa", costPP: 500,
-          desc: "Gateway to Dudhsagar Falls by forest-department jeep safari (seasonal; usually shut in peak monsoon). Budget 3 to 4 hours if you go.",
-          photos: photos(["Dudhsagar Falls,Goa.jpg", "Dudhsagar falls (4266264965).jpg", "Dudhsagar falls (4267012126).jpg"]) }
-      ],
-      defaultSelected: ["kyatsandra", "chitradurga", "hubballi-lunch", "unkal"]
+        { id: "kyatsandra", type: "breakfast", name: "Thatte idli at Kyatsandra", town: "Tumakuru · NH 48",
+          lat: 13.3290, lng: 77.0750, mapsQuery: "Kyatsandra, Tumakuru", costPP: 120, on: true,
+          blurb: "Plate-sized steamed idlis with chutney and podi, a Bengaluru road-trip ritual about 70 km out.",
+          photos: gallery(["sbf"], ["chitra"]) },
+        { id: "chitradurga", type: "scenic", name: "Chitradurga Fort", town: "Chitradurga",
+          lat: 14.2226, lng: 76.4006, mapsQuery: "Chitradurga Fort", costPP: 0, on: true,
+          blurb: "The 'stone fortress': seven rings of walls across granite boulders, 2 km off the highway.",
+          photos: gallery(["chitra"]) },
+        { id: "davanagere", type: "breakfast", name: "Benne dosa at Davanagere", town: "Davanagere",
+          lat: 14.4644, lng: 75.9218, mapsQuery: "Davanagere, Karnataka", costPP: 120, on: false,
+          blurb: "Butter-rich dosa that the town is famous for. A good brunch swap if you skip Kyatsandra.",
+          photos: gallery(["sbf"], ["chitra"]) },
+        { id: "hubballi-lunch", type: "lunch", name: "North Karnataka meals", town: "Hubballi",
+          lat: 15.3647, lng: 75.1240, mapsQuery: "Hubballi, Karnataka", costPP: 250, on: true,
+          blurb: "Jolada rotti, ennegai and pulses: the region's thali, served at the city's meal halls.",
+          photos: gallery(["jolada", "smeal"], ["unkal", "chitra"]) },
+        { id: "unkal", type: "tea", name: "Unkal Lake tea break", town: "Hubballi",
+          lat: 15.3800, lng: 75.1100, mapsQuery: "Unkal Lake, Hubballi", costPP: 40, on: true,
+          blurb: "Lakeside garden right on the highway for a 20-minute stretch before the ghats.",
+          photos: gallery(["unkal", "kaapi"], ["dudh", "chitra"]) },
+        { id: "dudhsagar", type: "scenic", name: "Dudhsagar Falls", town: "Collem / Mollem",
+          lat: 15.3144, lng: 74.3143, mapsQuery: "Dudhsagar Falls", costPP: 0, on: false,
+          blurb: "Four-tier falls reached by forest-department jeep from Collem (about 2–3 hours). Closed in peak monsoon.",
+          photos: gallery(["dudh"], ["goa"]) }
+      ]
     },
     {
-      id: "blr-coorg",
-      label: "Bengaluru → Coorg",
-      from: "Bengaluru", to: "Coorg",
-      km: 265, tollOneWay: 330,
-      tollNote: "Estimate for a car on the Bengaluru–Mysuru expressway (two plazas). Check NHAI's Rajmargyatra app for today's rates.",
-      bestLeave: { time: "06:00", reason: "Get onto the Mysuru expressway before 7 AM, then take the Kushalnagar ghat roads in full daylight." },
-      via: "via the Mysuru expressway, Srirangapatna and Kushalnagar",
+      id: "mum-mahab", code: "BOM → MBW", label: "Mumbai → Mahabaleshwar",
+      from: "Mumbai", to: "Mahabaleshwar", km: 265, tollOneWay: 600, region: "ghats",
+      via: "Mumbai–Pune Expressway · Khandala · Wai · Panchgani",
+      thumb: "View from the Bastion, Pratapgarh Fort, Mahabaleshwar, Maharashtra.jpg",
+      bestLeave: { time: "06:00" },
+      traffic: "Leave by 6 AM to beat the Sion–Panvel and Vashi rush and reach the Bhor Ghat in morning light.",
+      tollNote: "Car estimate for the Expressway plus Pune–Satara plazas. Confirm on Rajmargyatra.",
       dest: {
-        blurb: "Misty coffee estates, Abbey Falls and Raja's Seat sunsets. Pack a light jacket even in summer.",
-        photos: photos([
-          "Abbey falls - Madikeri.jpg",
-          "Raja's Seat (Madikeri) (6).jpg",
-          "Coffee Shade Trees Paddy Fields Coorg Feb24 R16 07670.jpg",
-          "Abbey Falls in Madikeri , Coorg.jpg"
-        ])
+        blurb: "Viewpoints over the Krishna valley, Pratapgad's ramparts, and strawberry farms in season (Dec–Mar).",
+        photos: gallery(["mahab", "panch", "straw"], ["khandala", "lonavala"])
       },
       stops: [
-        { id: "ramanagara", type: "scenic", name: "Ramanagara hills", lat: 12.7210, lng: 77.2810,
-          mapsQuery: "Ramanagara, Karnataka", costPP: 0,
-          desc: "Granite boulder hills beside the highway, famous with climbers and film buffs alike. Best in the soft early-morning light.",
-          photos: photos(["Ramanagara Hills (10306067976).jpg", "SRS hills, Ramanagara.jpg", "Ramanagara .jpg"]) },
-        { id: "maddur", type: "breakfast", name: "Maddur vada, Maddur", lat: 12.5840, lng: 77.0440,
-          mapsQuery: "Maddur, Karnataka", costPP: 120,
-          desc: "Crisp onion-semolina vadas born in this town. Take the Maddur exit off the expressway for the original.",
-          photos: photos(["Maddur vada.JPG", "Maddur vade.jpg", "Maddur vada and Gulab jamun.jpg"]) },
-        { id: "srirangapatna", type: "scenic", name: "Ranganathaswamy Temple, Srirangapatna", lat: 12.4244, lng: 76.6797,
-          mapsQuery: "Ranganathaswamy Temple, Srirangapatna", costPP: 0,
-          desc: "Island-town temple on the Kaveri, minutes off the expressway. Tipu Sultan's summer palace is close by.",
-          photos: photos(["Ranganathaswamy Temple, Srirangapatna - Wide Shot.jpg", "Ranganathaswamy Temple, Srirangapatna - Zoomed.jpg", "Outer Wall SW Ranganatha Swamy Temple Srirangapatna Jan24 A7C 08954.jpg"]) },
-        { id: "mysuru-palace", type: "scenic", name: "Mysuru Palace", lat: 12.3052, lng: 76.6552,
-          mapsQuery: "Mysore Palace, Mysuru", costPP: 120,
-          desc: "The Wodeyars' Indo-Saracenic palace, on the way to the Hunsur road. Budget 45 minutes for a quick walk-through.",
-          photos: photos(["Mysore Palace Morning.jpg", "Mysore Palace (1).jpg", "Mysore Palace Windows.jpg"]) },
-        { id: "bylakuppe", type: "lunch", name: "Bylakuppe Tibetan lunch & Golden Temple", lat: 12.4302, lng: 75.9660,
-          mapsQuery: "Namdroling Monastery, Bylakuppe", costPP: 220,
-          desc: "Steaming thukpa and veg momos at the camp eateries, then the serene Namdroling monastery with its gilded Buddhas.",
-          photos: photos(["Bylakuppe - Namdroling Monastery 10.JPG", "Bylakuppe - Namdroling Monastery 11.JPG", "Bylakuppe - Namdroling Monastery 40.JPG"]) },
-        { id: "suntikoppa", type: "coffee", name: "Coorg estate coffee, Suntikoppa", lat: 12.4590, lng: 75.8340,
-          mapsQuery: "Suntikoppa, Karnataka", costPP: 80,
-          desc: "Roadside estate outlets on the last climb to Madikeri sell freshly brewed Coorg coffee and pepper. Buy beans to take home.",
-          photos: photos(["Coffee Coconuts Pepper Estate Coorg Feb24 A7C 09365.jpg", "Ripe Seeds Coffee Robusta Coorg Karnataka India Feb24 D72 25688.jpg", "Flower Buds Coffee Robusta Coorg Feb24 D72 25939.jpg"]) }
-      ],
-      defaultSelected: ["maddur", "srirangapatna", "mysuru-palace", "bylakuppe", "suntikoppa"]
+        { id: "khandala", type: "scenic", name: "Khandala Ghat viewpoints", town: "Bhor Ghat",
+          lat: 18.7570, lng: 73.3720, mapsQuery: "Khandala, Maharashtra", costPP: 0, on: true,
+          blurb: "The Expressway climbs the Sahyadris here. Use signed viewpoints only; never stop on the carriageway.",
+          photos: gallery(["khandala"], ["lonavala"]) },
+        { id: "lonavala", type: "breakfast", name: "Vada pav & misal in Lonavala", town: "Lonavala",
+          lat: 18.7546, lng: 73.4062, mapsQuery: "Lonavala, Maharashtra", costPP: 120, on: true,
+          blurb: "Breakfast in the hill town before the long run to Pune and Satara. Chikki shops line the main road.",
+          photos: gallery(["vadapav", "lonavala"], ["khandala"]) },
+        { id: "panchgani", type: "lunch", name: "Lunch at Panchgani", town: "Panchgani · Table Land",
+          lat: 17.9246, lng: 73.8009, mapsQuery: "Table Land, Panchgani", costPP: 300, on: true,
+          blurb: "Lunch with valley views, then walk the laterite plateau of Table Land.",
+          photos: gallery(["panch"], ["mahab", "straw", "lonavala"]) },
+        { id: "mapro", type: "tea", name: "Strawberry stop at Mapro Garden", town: "Gureghar",
+          lat: 17.9282, lng: 73.7672, mapsQuery: "Mapro Garden, Panchgani", costPP: 150, on: true,
+          blurb: "Strawberries and cream between Panchgani and Mahabaleshwar; farms nearby sell fresh fruit in season.",
+          photos: gallery(["straw"], ["panch", "mahab", "khandala"]) }
+      ]
+    },
+    {
+      id: "del-jai", code: "DEL → JAI", label: "Delhi → Jaipur",
+      from: "Delhi", to: "Jaipur", km: 280, tollOneWay: 600, region: "north_plains",
+      via: "NH 48 · Neemrana · Shahpura · Amer",
+      thumb: "Hawa Mahal 2011.jpg",
+      bestLeave: { time: "05:30" },
+      traffic: "Clear Gurugram and the Kherki Daula plaza before 7 AM; the NH 48 stretch to Neemrana slows with trucks after 9.",
+      tollNote: "Car estimate for the NH 48 plazas. Confirm on Rajmargyatra.",
+      dest: {
+        blurb: "The Pink City: Hawa Mahal's honeycomb façade, City Palace courtyards and evening light on Nahargarh.",
+        photos: gallery(["hawa", "jal", "amer"])
+      },
+      stops: [
+        { id: "neemrana", type: "breakfast", name: "Parathas at Neemrana", town: "Neemrana · NH 48",
+          lat: 27.9881, lng: 76.3866, mapsQuery: "Neemrana, Rajasthan", costPP: 180, on: true,
+          blurb: "Highway dhabas serve stuffed parathas with white butter. The 15th-century Fort-Palace is 2 km off the road.",
+          photos: gallery(["paratha", "neem"]) },
+        { id: "shahpura", type: "tea", name: "Kulhad chai at Shahpura", town: "Shahpura",
+          lat: 27.3890, lng: 75.9590, mapsQuery: "Shahpura, Jaipur, Rajasthan", costPP: 30, on: true,
+          blurb: "Clay-cup masala chai at the roadside stalls, an hour short of Jaipur.",
+          photos: gallery(["chai"], ["neem", "amer"]) },
+        { id: "amer", type: "scenic", name: "Amer Fort & Jal Mahal", town: "Amer",
+          lat: 26.9855, lng: 75.8513, mapsQuery: "Amer Fort, Jaipur", costPP: 0, on: true,
+          blurb: "Hilltop fort-palace above Maota Lake. Jal Mahal is a view-only photo stop on the way into the city.",
+          photos: gallery(["amer", "jal"]) },
+        { id: "jaipur-lunch", type: "lunch", name: "Rajasthani thali", town: "Jaipur · MI Road",
+          lat: 26.9150, lng: 75.8050, mapsQuery: "MI Road, Jaipur", costPP: 450, on: true,
+          blurb: "Dal baati churma, gatte ki sabzi and ker sangri: the full thali is a sit-down lunch.",
+          photos: gallery(["raj"], ["hawa"]) }
+      ]
     }
   ];
 
-  var DEFAULTS = { fuelPrice: 103, mileage: 15, travellers: 2, speed: 55 };
+  var SLOT = {
+    breakfast: { label: "BREAKFAST STOP", short: "Bf", icon: "🍳" },
+    scenic:    { label: "SCENIC VIEWPOINT", short: "Scenic", icon: "🏞️" },
+    lunch:     { label: "LUNCH", short: "Lunch", icon: "🍛" },
+    tea:       { label: "TEA & REST", short: "Tea", icon: "☕" },
+    custom:    { label: "CUSTOM STOP", short: "Stop", icon: "📍" }
+  };
+
+  var DEFAULTS = { fuel: 103, mileage: 15, travellers: 2, speed: 55 };
   var LS = { profile: "tb_profile_v1", wish: "tb_wishlist_v1", trips: "tb_trips_v1", reminder: "tb_reminder_v1" };
 
-  /* ---------------- State ---------------- */
   var state = {
-    corridor: null,         // curated corridor or null for custom routes
-    origin: null, dest: null,
-    selected: [],           // ids of curated stops
-    custom: [],             // {id, type:'custom', name, mapsQuery}
-    filter: "all",
-    foodTouched: false,
-    tollTouched: false,
-    kmTouched: false
+    corridor: null, from: null, to: null,
+    selected: [], custom: [],
+    touched: { km: false, toll: false, food: false, depart: false },
+    pendingAfterLogin: "maps"
   };
-  var reminderTimer = null;
-  var lastFocus = null;
+  var galleries = {};
+  var lastFocus = null, reminderTimer = null;
 
   /* ---------------- Helpers ---------------- */
   function $(id) { return document.getElementById(id); }
@@ -212,422 +530,417 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function load(key, fallback) {
-    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
-  }
+  function load(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ } }
   function inr(n) { return "₹" + Math.round(n).toLocaleString("en-IN"); }
   function fmtTime(d) { return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }); }
-  function fmtDateTime(d) {
-    return d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
-  }
-  function fmtDur(min) {
-    var h = Math.floor(min / 60), m = Math.round(min % 60);
-    return (h ? h + "h " : "") + m + "m";
-  }
-  function toLocalInput(d) {
-    var p = function (n) { return String(n).padStart(2, "0"); };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
-  }
+  function fmtDateTime(d) { return d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }); }
+  function fmtDur(min) { var h = Math.floor(min / 60), m = Math.round(min % 60); return (h ? h + " h " : "") + (m ? m + " min" : (h ? "" : "0 min")); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function toLocalInput(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function toast(msg) {
-    var t = $("toast");
-    t.textContent = msg; t.hidden = false;
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { t.hidden = true; }, 3200);
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 3600);
   }
   function resolveCity(text) {
-    var key = String(text || "").trim().toLowerCase().replace(/\s*\(.*\)\s*/, "");
-    var canon = CITY_ALIASES[key];
-    if (canon) return { key: canon, place: CITIES[canon] };
-    var t = String(text || "").trim();
-    return t ? { key: null, place: { name: t, mapsQuery: t } } : null;
+    var k = String(text || "").trim().toLowerCase();
+    if (!k) return null;
+    var key = CITY_ALIASES[k] || Object.keys(CITIES).find(function (c) { return c.toLowerCase() === k; });
+    if (key) return { key: key, place: CITIES[key] };
+    return { key: null, place: { name: text.trim(), mapsQuery: text.trim() } };
   }
   function findCorridor(fromKey, toKey) {
-    for (var i = 0; i < CORRIDORS.length; i++) {
-      if (CORRIDORS[i].from === fromKey && CORRIDORS[i].to === toKey) return CORRIDORS[i];
-    }
-    return null;
+    return CORRIDORS.find(function (c) { return c.from === fromKey && c.to === toKey; }) || null;
   }
   function departureDate() {
-    var v = $("departInput").value;
-    var d = v ? new Date(v) : null;
+    var v = $("depart").value; var d = v ? new Date(v) : null;
     return d && !isNaN(d) ? d : nextMorning("05:30");
   }
   function nextMorning(hhmm) {
-    var parts = hhmm.split(":");
-    var d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(+parts[0], +parts[1], 0, 0);
+    var p = hhmm.split(":"), d = new Date();
+    d.setDate(d.getDate() + 1); d.setHours(+p[0], +p[1], 0, 0);
     return d;
   }
+  function travellers() { return Math.max(1, Math.min(12, parseInt($("travellers").value, 10) || 1)); }
 
-  /* ---------------- Image fallback (CSP-safe, no inline handlers) ---------------- */
+  /* Swap broken images for the brand fallback (capture phase catches <img> errors). */
   document.addEventListener("error", function (e) {
-    var img = e.target;
-    if (img && img.tagName === "IMG" && img.src !== FALLBACK_IMG) {
-      img.src = FALLBACK_IMG;
-      img.classList.add("is-fallback");
-    }
+    var el = e.target;
+    if (el && el.tagName === "IMG" && el.src !== FALLBACK_IMG) { el.src = FALLBACK_IMG; el.classList.add("is-fallback"); }
   }, true);
 
-  /* ---------------- Gallery ---------------- */
-  function galleryHTML(gid, title, list) {
-    var first = list[0] || { src: FALLBACK_IMG };
-    var thumbs = list.map(function (p, i) {
-      return '<button type="button" class="thumb" data-gallery="' + gid + '" data-index="' + i + '"' +
-        (i === 0 ? ' aria-current="true"' : "") + ' aria-label="Show photo ' + (i + 1) + " of " + list.length + " of " + esc(title) + '">' +
-        '<img src="' + esc(p.thumb) + '" alt="" loading="lazy" decoding="async" width="64" height="48"></button>';
-    }).join("");
-    return '<div class="gallery-main"><img id="gm-' + gid + '" src="' + esc(first.src) + '" alt="' + esc(title) + ', photo 1" loading="lazy" decoding="async">' +
-      '<span class="gallery-count" id="gc-' + gid + '">1 / ' + list.length + '</span></div>' +
-      '<div class="gallery-thumbs" role="group" aria-label="' + esc(title) + ' photos">' + thumbs + "</div>";
+  /* ---------------- Gallery (inline) ---------------- */
+  function badgeHTML(list) {
+    return list.map(function (b) { return '<span class="badge">' + esc(b) + "</span>"; }).join("");
   }
-  var galleries = {};
-  function registerGallery(gid, title, list) { galleries[gid] = { title: title, list: list }; }
+  function galleryHTML(gid, title, list, badges) {
+    galleries[gid] = { title: title, list: list, i: 0 };
+    var first = list[0];
+    var thumbs = list.map(function (p, i) {
+      return '<button type="button" class="g-thumb" data-gid="' + gid + '" data-i="' + i + '" aria-label="Show photo ' + (i + 1) + ' of ' + list.length + '"' + (i === 0 ? ' aria-current="true"' : "") + ">" +
+        '<img src="' + wm(p.file, W.thumb) + '" alt="" loading="lazy" decoding="async" width="96" height="54"></button>';
+    }).join("");
+    return '<div class="gallery" id="' + gid + '">' +
+      '<div class="g-stage">' +
+        '<img class="g-main" src="' + wm(first.file, W.main) + '" alt="' + esc(title + ": " + first.caption) + '" loading="lazy" decoding="async">' +
+        '<div class="g-shade"></div>' +
+        '<div class="g-badges">' + badgeHTML(badges || []) + "</div>" +
+        '<button type="button" class="g-nav g-prev" data-gid="' + gid + '" data-step="-1" aria-label="Previous photo">‹</button>' +
+        '<button type="button" class="g-nav g-next" data-gid="' + gid + '" data-step="1" aria-label="Next photo">›</button>' +
+        '<div class="g-meta"><span class="g-cap">' + esc(capText(first)) + '</span><span class="g-count">1 / ' + list.length + "</span></div>" +
+      "</div>" +
+      '<div class="g-strip" role="group" aria-label="' + esc(title) + ' photos">' + thumbs + "</div>" +
+      '<button type="button" class="btn-ghost g-all" data-lightbox="' + gid + '">Explore all ' + list.length + " photos ⤢</button>" +
+    "</div>";
+  }
+  function capText(p) { return p.caption + (p.rep ? " · representative photo" : ""); }
+  function showInline(gid, i) {
+    var g = galleries[gid]; if (!g) return;
+    var n = g.list.length; i = (i + n) % n; g.i = i;
+    var root = $(gid); if (!root) return;
+    var p = g.list[i], img = root.querySelector(".g-main");
+    img.classList.remove("is-fallback");
+    img.src = wm(p.file, W.main);
+    img.alt = g.title + ": " + p.caption;
+    root.querySelector(".g-cap").textContent = capText(p);
+    root.querySelector(".g-count").textContent = (i + 1) + " / " + n;
+    root.querySelectorAll(".g-thumb").forEach(function (t, k) {
+      if (k === i) { t.setAttribute("aria-current", "true"); t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+      else t.removeAttribute("aria-current");
+    });
+  }
 
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest && e.target.closest(".thumb");
-    if (!btn) return;
-    var g = galleries[btn.getAttribute("data-gallery")];
-    var i = +btn.getAttribute("data-index");
-    if (!g) return;
-    var main = $("gm-" + btn.getAttribute("data-gallery"));
-    main.classList.remove("is-fallback");
-    main.src = g.list[i].src;
-    main.alt = g.title + ", photo " + (i + 1);
-    $("gc-" + btn.getAttribute("data-gallery")).textContent = (i + 1) + " / " + g.list.length;
-    btn.parentNode.querySelectorAll(".thumb").forEach(function (t) { t.removeAttribute("aria-current"); });
-    btn.setAttribute("aria-current", "true");
-  });
+  /* ---------------- Lightbox ---------------- */
+  var lb = { gid: null, i: 0 };
+  function openLightbox(gid, i) {
+    var g = galleries[gid]; if (!g) return;
+    lastFocus = document.activeElement;
+    lb.gid = gid; lb.i = i || 0;
+    $("lbTitle").textContent = g.title;
+    $("lbStrip").innerHTML = g.list.map(function (p, k) {
+      return '<button type="button" class="lb-thumb" data-k="' + k + '" aria-label="Photo ' + (k + 1) + '"><img src="' + wm(p.file, W.thumb) + '" alt="" loading="lazy"></button>';
+    }).join("");
+    $("lightbox").hidden = false;
+    document.body.classList.add("no-scroll");
+    renderLightbox();
+    $("lbClose").focus();
+  }
+  function renderLightbox() {
+    var g = galleries[lb.gid]; var n = g.list.length;
+    lb.i = (lb.i + n) % n;
+    var p = g.list[lb.i];
+    var img = $("lbImg");
+    img.classList.remove("is-fallback");
+    img.src = wm(p.file, W.full);
+    img.alt = g.title + ": " + p.caption;
+    $("lbCap").textContent = capText(p);
+    $("lbCount").textContent = (lb.i + 1) + " / " + n;
+    $("lbCredit").href = commonsPage(p.file);
+    $("lbStrip").querySelectorAll(".lb-thumb").forEach(function (t, k) {
+      if (k === lb.i) { t.setAttribute("aria-current", "true"); t.scrollIntoView({ block: "nearest", inline: "center" }); }
+      else t.removeAttribute("aria-current");
+    });
+    // Warm the neighbours so swiping feels instant.
+    [1, -1].forEach(function (d) { var q = g.list[(lb.i + d + n) % n]; (new Image()).src = wm(q.file, W.full); });
+  }
+  function closeLightbox() {
+    $("lightbox").hidden = true;
+    document.body.classList.remove("no-scroll");
+    if (lb.gid) showInline(lb.gid, lb.i);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
 
-  /* ---------------- Route selection ---------------- */
+  /* ---------------- Route & state ---------------- */
   function applyRoute(fromText, toText, opts) {
     var f = resolveCity(fromText), t = resolveCity(toText);
-    if (!f || !t) { toast("Please enter both From and To."); return; }
-    var corridor = f.key && t.key ? findCorridor(f.key, t.key) : null;
-    var reversed = false;
-    if (!corridor && f.key && t.key) { corridor = findCorridor(t.key, f.key); reversed = !!corridor; }
-
-    state.corridor = corridor;
-    state.reversed = reversed;
-    state.origin = f.place;
-    state.dest = t.place;
-    state.selected = corridor ? corridor.defaultSelected.slice() : [];
-    state.custom = (opts && opts.keepCustom) ? state.custom : [];
-    state.tollTouched = false; state.kmTouched = false; state.foodTouched = false;
-    if (corridor && !state.departTouched) {
-      $("departInput").value = toLocalInput(nextMorning(TB.bestTimeToLeave(corridor, 0).time));
-    }
-
-    $("fromInput").value = f.key || f.place.name;
-    $("toInput").value = t.key || t.place.name;
-    document.querySelectorAll(".chip").forEach(function (c) {
-      c.setAttribute("aria-pressed", String(!!corridor && !reversed && c.getAttribute("data-corridor") === corridor.id));
+    if (!f || !t) { toast("Add both an origin and a destination."); return; }
+    state.from = f.place; state.to = t.place;
+    state.corridor = (f.key && t.key) ? findCorridor(f.key, t.key) : null;
+    state.selected = state.corridor ? state.corridor.stops.filter(function (s) { return s.on; }).map(function (s) { return s.id; }) : [];
+    if (!(opts && opts.keepCustom)) state.custom = [];
+    state.touched.km = state.touched.toll = state.touched.food = false;
+    if (state.corridor && !state.touched.depart) $("depart").value = toLocalInput(nextMorning(state.corridor.bestLeave.time));
+    $("from").value = state.from.name === "Goa (Panaji)" ? "Goa" : state.from.name;
+    $("to").value = state.to.name === "Goa (Panaji)" ? "Goa" : state.to.name;
+    document.querySelectorAll(".corridor-pill").forEach(function (c) {
+      c.setAttribute("aria-pressed", state.corridor && c.getAttribute("data-corridor") === state.corridor.id ? "true" : "false");
     });
     renderAll();
   }
 
-  function curatedStops() { return state.corridor ? state.corridor.stops : []; }
-  function selectedStops() {
-    var chosen = curatedStops().filter(function (s) { return state.selected.indexOf(s.id) !== -1; });
-    return TB.orderStops(state.origin, state.dest, chosen).concat(state.custom);
+  function allStops() { return state.corridor ? state.corridor.stops : []; }
+  function chosenStops() {
+    var chosen = allStops().filter(function (s) { return state.selected.indexOf(s.id) !== -1; });
+    return TB.orderStops(state.from, state.to, chosen.concat(state.custom));
   }
   function routeKm() {
-    if (state.kmTouched) return +$("kmInput").value || 0;
+    if (state.touched.km) return Math.max(1, +$("cKm").value || 1);
     if (state.corridor) return state.corridor.km;
-    if (typeof state.origin.lat === "number" && typeof state.dest.lat === "number") {
-      return Math.round(TB.roadKm(state.origin, state.dest));
-    }
-    return 0;
+    if (typeof state.from.lat === "number" && typeof state.to.lat === "number") return Math.round(TB.roadKm(state.from, state.to));
+    return 300;
+  }
+  function plan() {
+    var stops = chosenStops();
+    var p = TB.computeETAs(departureDate(), state.from, state.to, stops, { avgSpeedKmph: DEFAULTS.speed, totalKm: routeKm() });
+    p.stops = stops;
+    return p;
   }
 
-  /* ---------------- Rendering ---------------- */
   function renderAll() {
-    renderSummary();
-    renderDestination();
-    renderStops();
-    renderTimelineAndCost();
-    renderSaved();
+    var p = plan();
+    renderHeader(p);
+    renderTimeline(p);
+    renderDestination(p);
+    renderAnalytics(p);
+    renderSyncBar(p);
+    renderNav();
   }
 
-  function renderSummary() {
+  function renderHeader(p) {
     var c = state.corridor;
-    var title = state.origin.name + " → " + state.dest.name;
-    $("routeTitle").textContent = title;
-    $("routeSubtitle").textContent = c ? ("Curated corridor " + c.via + (state.reversed ? " (stops shown in reverse order)" : "") + ".")
-      : "Custom route. Add your own stops below; distance is a straight-line estimate you can edit in the cost panel.";
-    $("syncRoute").textContent = title;
-    var best = TB.bestTimeToLeave(c, 0);
-    $("statLeave").textContent = best.time.replace(/^0/, "") + " AM";
-    $("statLeaveWhy").textContent = best.reason;
-    $("tollNote").textContent = c ? c.tollNote : "Toll varies by route. Enter your estimate from the NHAI Rajmargyatra app or Google Maps.";
+    $("corridorEyebrow").textContent = "ROUTE CORRIDOR // " + (state.from.name + " → " + state.to.name).toUpperCase();
+    $("corridorVia").textContent = c ? c.via : "Custom route · add your own stops below";
+    $("statKm").textContent = p.driveKm + " km";
+    $("statDrive").textContent = fmtDur(p.driveMinutes);
+    $("statStops").textContent = p.stops.length;
+    $("statArrive").textContent = fmtTime(p.arrival);
   }
 
-  function renderDestination() {
-    var c = state.corridor;
-    var dest = state.dest;
-    $("destName").textContent = dest.name;
-    var list = c ? c.dest.photos : [];
-    if (c && state.reversed) {
-      // Heading back to Bengaluru: show the corridor's destination photos as trip inspiration.
-      $("destBlurb").textContent = "Heading home to " + dest.name + ". Stops are the same corridor in reverse.";
-    } else {
-      $("destBlurb").textContent = c ? c.dest.blurb : "We don't have a curated guide for this destination yet. Your route will still open in Google Maps with every stop you add.";
+  /* ---------------- Section 2: highway slot timeline ---------------- */
+  function legFor(p, id) { return p.legs.find(function (l) { return l.stop.id === id; }); }
+
+  function renderTimeline(p) {
+    var stops = allStops();
+    var order = TB.orderStops(state.from, state.to, stops.slice());
+    // Slot numbering follows the timeline order of the included stops.
+    var n = 0, slotNo = {};
+    p.stops.forEach(function (s) { slotNo[s.id] = ++n; });
+    var html = order.map(function (s) { return stopCard(s, p, slotNo[s.id]); }).join("");
+    html += state.custom.map(function (s) { return customCard(s, p, slotNo[s.id]); }).join("");
+    if (!stops.length && !state.custom.length) {
+      html = '<div class="glass empty">No curated corridor for this route yet. Add your own stops below and Travel Buddy will time them.</div>';
     }
-    $("destCard").hidden = !list.length;
-    if (list.length) {
-      registerGallery("dest", dest.name, list);
-      $("destGallery").innerHTML = galleryHTML("dest", dest.name, list);
-    }
-    var wid = "dest:" + (c ? c.id : dest.name);
-    setWishBtn($("destWish"), wid);
-    $("destWish").setAttribute("data-wish", wid);
-    $("destWish").setAttribute("data-wish-name", dest.name);
-  }
-
-  function renderStops() {
-    var stops = curatedStops();
-    if (state.corridor && state.reversed) stops = TB.orderStops(state.origin, state.dest, stops);
-    else if (state.corridor) stops = TB.orderStops(state.origin, state.dest, stops);
-    var visible = stops.filter(function (s) {
-      if (state.filter === "all") return true;
-      if (state.filter === "coffee") return s.type === "coffee" || s.type === "scenic";
-      return s.type === state.filter;
-    });
-    $("noStops").hidden = stops.length > 0;
-    var labels = { breakfast: "🍳 Breakfast", lunch: "🍛 Lunch", coffee: "☕ Coffee stop", scenic: "🏞 Scenic" };
-    $("stopGrid").innerHTML = visible.map(function (s) {
-      var sel = state.selected.indexOf(s.id) !== -1;
-      var kmFrom = Math.round(TB.roadKm(state.origin, s) * (state.corridor ? state.corridor.km / TB.roadKm(CITIES[state.corridor.from], CITIES[state.corridor.to]) : 1));
-      registerGallery(s.id, s.name, s.photos);
-      return '<article class="stop-card' + (sel ? " selected" : "") + '" data-stop="' + s.id + '">' +
-        '<div class="gallery">' + galleryHTML(s.id, s.name, s.photos) + "</div>" +
-        '<div class="stop-body">' +
-          '<div class="stop-meta"><span class="badge ' + s.type + '">' + labels[s.type] + '</span>' +
-          '<span class="badge km">~' + kmFrom + " km from " + esc(state.origin.name) + "</span>" +
-          (s.costPP ? '<span class="badge km">~' + inr(s.costPP) + " pp</span>" : "") + "</div>" +
-          "<h3>" + esc(s.name) + "</h3><p>" + esc(s.desc) + "</p>" +
-          '<div class="stop-actions">' +
-            '<button type="button" class="btn btn-ghost btn-sm btn-add" data-toggle="' + s.id + '" aria-pressed="' + sel + '">' + (sel ? "✓ On route" : "+ Add to route") + "</button>" +
-            '<button type="button" class="btn btn-ghost btn-sm btn-wish" data-wish="stop:' + s.id + '" data-wish-name="' + esc(s.name) + '" aria-pressed="false">♡ Wishlist</button>' +
-          "</div></div></article>";
-    }).join("");
-    $("stopGrid").querySelectorAll(".btn-wish").forEach(function (b) { setWishBtn(b, b.getAttribute("data-wish")); });
-  }
-
-  function renderTimelineAndCost() {
-    var stops = selectedStops();
-    var depart = departureDate();
-    var km = routeKm();
-    var plan = TB.computeETAs(depart, state.origin, state.dest, stops, {
-      avgSpeedKmph: DEFAULTS.speed,
-      totalKm: km || undefined
-    });
-    var hasGeo = typeof state.origin.lat === "number" && typeof state.dest.lat === "number";
-    var totalMin = (plan.arrival - depart) / 60000;
-
-    $("statKm").textContent = km ? km + " km" : "–";
-    $("statKmNote").textContent = state.corridor ? "Typical road distance " + state.corridor.via : (hasGeo ? "Straight-line × 1.25 estimate" : "Enter distance in the cost panel");
-    $("statTime").textContent = km ? fmtDur(totalMin) : "–";
-    $("statArrive").textContent = km ? "Arrive ~" + fmtTime(plan.arrival) + " · " + fmtDur(plan.driveMinutes) + " driving" : "Arrival time needs a distance";
-    $("speedLabel").textContent = DEFAULTS.speed;
-
-    // Timeline
-    var html = '<li class="tl-item"><span class="tl-dot" aria-hidden="true"></span><div class="tl-card"><span class="tl-name">Start: ' + esc(state.origin.name) +
-      '</span><span class="tl-time">' + fmtTime(depart) + "</span></div></li>";
-    plan.legs.forEach(function (leg) {
-      var s = leg.stop;
-      var isCustom = s.type === "custom";
-      html += '<li class="tl-item' + (leg.isDestination ? " dest" : "") + '"><span class="tl-dot" aria-hidden="true"></span><div class="tl-card">' +
-        '<span class="tl-name">' + (leg.isDestination ? "Arrive: " : "") + esc(s.name) + "</span>" +
-        '<span class="tl-time">' + (km ? fmtTime(leg.arrive) : "–") + "</span>" +
-        '<span class="tl-sub">' + (isCustom ? "Your stop · time estimated" : (leg.legKm ? "+" + leg.legKm + " km" : "")) +
-        (leg.dwellMin ? " · " + leg.dwellMin + " min stop" : "") +
-        (leg.isDestination ? "" : ' · <button type="button" class="tl-remove" data-remove="' + esc(s.id) + '">Remove</button>') + "</span></div></li>";
-    });
     $("timeline").innerHTML = html;
+    $("timelineStart").textContent = state.from.name + " · depart " + fmtTime(departureDate());
+    $("timelineEnd").textContent = state.to.name + " · arrive " + fmtTime(p.arrival);
+    refreshWishButtons();
+  }
 
-    // Sync bar
-    var n = stops.length;
-    $("syncMeta").textContent = n + " stop" + (n === 1 ? "" : "s") + (km ? " · " + km + " km · ~" + fmtDur(totalMin) : "") +
-      (n > TB.MAX_WAYPOINTS ? " · first " + TB.MAX_WAYPOINTS + " go to Maps" : "");
+  function stopCard(s, p, no) {
+    var on = state.selected.indexOf(s.id) !== -1;
+    var leg = on ? legFor(p, s.id) : null;
+    var slot = SLOT[s.type] || SLOT.custom;
+    var kmFromStart = on ? kmTo(p, s.id) : null;
+    var badges = [];
+    badges.push("⏰ " + (leg ? leg.dwellMin : TB.computeETAs(new Date(), state.from, state.to, [s], {}).legs[0].dwellMin) + " min stop");
+    if (kmFromStart != null) badges.push("📍 " + kmFromStart + " km from start");
+    if (s.costPP) badges.push("₹ ~" + s.costPP + " / person");
+    var gid = "g-" + s.id;
+    return '<article class="slot glass' + (on ? " is-on" : " is-off") + '" data-type="' + s.type + '">' +
+      '<div class="slot-rail"><span class="slot-dot">' + slot.icon + "</span></div>" +
+      '<div class="slot-body">' +
+        '<header class="slot-head">' +
+          '<div><p class="micro">' + (on ? pad(no) : "··") + " — " + slot.label + "</p>" +
+          "<h3>" + esc(s.name) + "</h3>" +
+          '<p class="slot-town">' + esc(s.town) + (leg ? " · arrive " + fmtTime(leg.arrive) + " · leave " + fmtTime(leg.depart) : " · not in route") + "</p></div>" +
+          '<button type="button" class="wish" data-wish="' + s.id + '" data-name="' + esc(s.name) + '" aria-pressed="false" aria-label="Save ' + esc(s.name) + ' to wishlist">♡</button>' +
+        "</header>" +
+        galleryHTML(gid, s.name, s.photos, badges) +
+        '<p class="slot-blurb">' + esc(s.blurb) + "</p>" +
+        photoNote(s.photos) +
+        '<label class="switch"><input type="checkbox" data-toggle="' + s.id + '"' + (on ? " checked" : "") + '><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Include in Maps route</span></label>' +
+      "</div></article>";
+  }
+  function photoNote(list) {
+    var own = list.ownCount, total = list.length;
+    var rep = list.some(function (x) { return x.rep; });
+    var bits = [];
+    if (own < total) bits.push("Photos " + (own + 1) + "–" + total + " show other places on this corridor (named in each caption).");
+    if (rep) bits.push("Food photos are representative of the dish, not of a specific eatery.");
+    return bits.length ? '<p class="fine">' + esc(bits.join(" ")) + "</p>" : "";
+  }
+  function customCard(s, p, no) {
+    var leg = legFor(p, s.id);
+    return '<article class="slot glass is-on" data-type="custom">' +
+      '<div class="slot-rail"><span class="slot-dot">📍</span></div>' +
+      '<div class="slot-body"><header class="slot-head"><div>' +
+        '<p class="micro">' + pad(no || 0) + " — " + (SLOT[s.stopType] || SLOT.custom).label + "</p>" +
+        "<h3>" + esc(s.name) + "</h3>" +
+        '<p class="slot-town">Custom stop' + (leg ? " · arrive " + fmtTime(leg.arrive) : "") + "</p></div>" +
+        '<button type="button" class="btn-ghost sm" data-remove="' + s.id + '">Remove</button>' +
+      "</header></div></article>";
+  }
+  function kmTo(p, id) {
+    var km = 0;
+    for (var i = 0; i < p.legs.length; i++) { km += p.legs[i].legKm; if (p.legs[i].stop.id === id) return km; }
+    return null;
+  }
 
-    // Cost inputs: fill defaults unless the traveller has edited them
-    if (!state.kmTouched) $("kmInput").value = km || "";
-    if (!state.tollTouched) $("tollAmt").value = state.corridor ? state.corridor.tollOneWay : 0;
-    if (!state.foodTouched) {
-      var food = stops.reduce(function (sum, s) { return sum + (s.costPP || 0); }, 0);
-      $("foodPP").value = food;
-    }
+  function renderDestination(p) {
+    var c = state.corridor;
+    var box = $("destCard");
+    if (!c) { box.hidden = true; return; }
+    box.hidden = false;
+    $("destName").textContent = state.to.name;
+    $("destBlurb").textContent = c.dest.blurb;
+    $("destGallery").innerHTML = galleryHTML("g-dest", state.to.name, c.dest.photos,
+      ["🏁 Arrive " + fmtTime(p.arrival), "🛣️ " + p.driveKm + " km"]);
+    $("destNote").innerHTML = photoNote(c.dest.photos);
+    var w = $("destWish"); w.setAttribute("data-wish", "dest-" + c.id); w.setAttribute("data-name", state.to.name);
+    refreshWishButtons();
+  }
+
+  /* ---------------- Section 3: analytics board ---------------- */
+  function renderAnalytics(p) {
+    var c = state.corridor;
+    var depart = departureDate();
+    // Best time to leave
+    var best = c ? c.bestLeave.time : "05:30";
+    $("bestTime").textContent = fmtTime(nextMorning(best));
+    var ins = TB.departureInsights(c || { region: "ghats" }, depart, p.arrival, state.to);
+    $("insights").innerHTML = ins.map(function (x) {
+      return '<li class="ins ins-' + x.status + '"><span class="ins-dot" aria-hidden="true"></span><div><p class="micro">' + esc(x.label.toUpperCase()) + "</p><p>" + esc(x.text) + "</p></div></li>";
+    }).join("");
+    // Cost
+    if (!state.touched.km) $("cKm").value = routeKm();
+    if (!state.touched.toll) $("cToll").value = c ? c.tollOneWay : 0;
+    if (!state.touched.food) $("cFood").value = p.stops.reduce(function (sum, s) { return sum + (s.costPP || 0); }, 0) || 300;
+    $("tollNote").textContent = c ? c.tollNote : "Add your expected toll for this route.";
     renderCost();
-    renderReminder(depart);
+    // Reminder
+    var at = new Date(depart.getTime() - 30 * 60000);
+    $("remWhen").textContent = fmtDateTime(at);
+    $("calLink").href = TB.buildCalendarUrl(
+      "🚗 Leave for " + state.to.name + " in 30 min", at, 30,
+      "Travel Buddy trip: " + routeChain(p) + "\nDeparture: " + fmtDateTime(depart), state.from.mapsQuery || state.from.name);
+    var r = load(LS.reminder, null);
+    $("remStatus").textContent = r && new Date(r.at) > new Date() ? "Device reminder set for " + fmtDateTime(new Date(r.at)) + "." : "";
   }
 
   function renderCost() {
-    var c = TB.estimateCost({
-      km: $("kmInput").value, mileageKmpl: $("mileage").value, fuelPricePerL: $("fuelPrice").value,
-      tollOneWay: $("tollAmt").value, travellers: $("travellers").value, foodPerPerson: $("foodPP").value
+    var n = travellers();
+    var cost = TB.estimateCost({
+      km: +$("cKm").value, mileageKmpl: +$("cMileage").value, fuelPricePerL: +$("cFuel").value,
+      tollOneWay: +$("cToll").value, travellers: n, foodPerPerson: +$("cFood").value
     });
-    $("cFuel").textContent = inr(c.fuel) + " (" + c.litres + " L)";
-    $("cToll").textContent = inr(c.toll);
-    $("cFood").textContent = inr(c.food);
-    $("cTotal").textContent = inr(c.total);
-    $("cPP").textContent = inr(c.perPerson);
-    return c;
+    $("costTotal").textContent = inr(cost.total);
+    $("costPer").textContent = inr(cost.perPerson);
+    $("costHeads").textContent = n;
+    $("travCount").textContent = n;
+    var max = Math.max(cost.fuel, cost.toll, cost.food, 1);
+    [["Fuel", cost.fuel, cost.litres + " L"], ["Tolls", cost.toll, "one way"], ["Food", cost.food, n + " × " + inr(+$("cFood").value)]].forEach(function (r, i) {
+      var row = $("bar" + i);
+      row.querySelector(".bar-label").textContent = r[0];
+      row.querySelector(".bar-val").textContent = inr(r[1]);
+      row.querySelector(".bar-sub").textContent = r[2];
+      row.querySelector(".bar-fill").style.width = Math.max(4, Math.round(r[1] / max * 100)) + "%";
+    });
+    state.lastCost = cost;
   }
 
-  /* ---------------- Reminder ---------------- */
-  function reminderAt(depart) { return new Date(depart.getTime() - 30 * 60000); }
-  function renderReminder(depart) {
-    var at = reminderAt(depart);
-    $("reminderTime").textContent = fmtDateTime(at);
-    var details = "Travel Buddy: leave at " + fmtTime(depart) + " for " + state.origin.name + " → " + state.dest.name +
-      ". Stops: " + (selectedStops().map(function (s) { return s.name; }).join(", ") || "none") +
-      ". Route: " + TB.buildMapsUrl(state.origin, state.dest, selectedStops()).url;
-    $("gcalLink").href = TB.buildCalendarUrl("🚗 Leave in 30 min: " + state.origin.name + " → " + state.dest.name, at, 30, details, state.origin.mapsQuery || state.origin.name);
+  /* ---------------- Section 4: sync bar ---------------- */
+  function routeChain(p) {
+    var parts = [state.from.name].concat(p.stops.map(function (s) {
+      var sl = SLOT[s.type] || SLOT.custom;
+      return s.name.replace(/^(Lunch at|Breakfast at) /, "") + " (" + sl.short + ")";
+    }), [state.to.name]);
+    return parts.join(" → ");
+  }
+  function renderSyncBar(p) {
+    var nodes = ['<span class="chain-node chain-end">' + esc(state.from.name) + "</span>"]
+      .concat(p.stops.map(function (s) {
+        var sl = SLOT[s.type] || SLOT.custom;
+        return '<span class="chain-node">' + esc(s.name) + " <em>(" + sl.short + ")</em></span>";
+      }), ['<span class="chain-node chain-end">' + esc(state.to.name) + "</span>"]);
+    $("chain").innerHTML = nodes.join('<span class="chain-arrow" aria-hidden="true">→</span>');
+    $("chainMeta").textContent = p.stops.length + " stops · " + p.driveKm + " km · arrive " + fmtTime(p.arrival);
   }
 
-  function armReminder(at, label) {
-    clearTimeout(reminderTimer);
-    var ms = at.getTime() - Date.now();
-    if (ms <= 0) return false;
-    // Browsers cap setTimeout at ~24.8 days; we re-arm on load anyway.
-    reminderTimer = setTimeout(function () {
-      var msg = "⏰ 30 minutes to departure: " + label;
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification("Travel Buddy", { body: msg, icon: "favicon.svg" }); } catch (e) { /* ignore */ }
-      }
-      window.alert(msg);
-      save(LS.reminder, null);
-      $("reminderStatus").textContent = "";
-    }, Math.min(ms, 2147000000));
-    return true;
-  }
-
-  function setReminder() {
-    var depart = departureDate();
-    var at = reminderAt(depart);
-    if (at.getTime() <= Date.now()) {
-      $("reminderStatus").textContent = "That departure is less than 30 minutes away. Pick a later time.";
-      return;
-    }
-    var label = state.origin.name + " → " + state.dest.name + " at " + fmtTime(depart);
-    var done = function () {
-      armReminder(at, label);
-      save(LS.reminder, { at: at.toISOString(), label: label });
-      $("reminderStatus").textContent = "Reminder set for " + fmtDateTime(at) + ". Keep this tab open, or add it to Google Calendar.";
-      toast("Reminder set ✓");
-    };
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission().then(done, done);
-    } else { done(); }
-  }
-
-  /* ---------------- Wishlist ---------------- */
+  /* ---------------- Wishlist & saved trips ---------------- */
   function getWish() { return load(LS.wish, []); }
-  function isWished(id) { return getWish().some(function (w) { return w.id === id; }); }
-  function setWishBtn(btn, id) {
-    var on = isWished(id);
-    btn.setAttribute("aria-pressed", String(on));
-    btn.textContent = on ? "♥ Saved" : (btn.id === "destWish" ? "♡ Save to Wishlist" : "♡ Wishlist");
+  function refreshWishButtons() {
+    var ids = getWish().map(function (w) { return w.id; });
+    document.querySelectorAll("[data-wish]").forEach(function (b) {
+      var on = ids.indexOf(b.getAttribute("data-wish")) !== -1;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "♥" : "♡";
+    });
   }
   function toggleWish(id, name) {
     var list = getWish();
     var i = list.findIndex(function (w) { return w.id === id; });
-    if (i >= 0) list.splice(i, 1);
-    else list.unshift({ id: id, name: name, route: state.origin.name + " → " + state.dest.name, addedAt: new Date().toISOString() });
+    if (i === -1) { list.push({ id: id, name: name, corridor: state.corridor ? state.corridor.label : "", at: new Date().toISOString() }); toast("Saved " + name + " to your wishlist."); }
+    else { list.splice(i, 1); toast("Removed " + name + " from your wishlist."); }
     save(LS.wish, list);
-    renderSaved();
-    return i < 0;
+    refreshWishButtons(); renderNav(); renderVault();
   }
-
-  /* ---------------- Saved trips ---------------- */
   function currentTrip() {
-    var stops = selectedStops();
-    var maps = TB.buildMapsUrl(state.origin, state.dest, stops);
-    var cost = renderCost();
+    var p = plan();
+    var maps = TB.buildMapsUrl(state.from, state.to, p.stops);
     return {
-      id: uid(),
+      id: uid(), savedAt: new Date().toISOString(),
       corridorId: state.corridor ? state.corridor.id : null,
-      from: state.origin.name, to: state.dest.name,
-      fromInput: $("fromInput").value, toInput: $("toInput").value,
-      departure: departureDate().toISOString(),
-      stops: stops.map(function (s) { return { id: s.id, name: s.name, type: s.type, mapsQuery: s.mapsQuery || s.name }; }),
-      km: routeKm(),
-      estCost: cost,
-      mapsUrl: maps.url,
-      savedAt: new Date().toISOString()
+      from: state.from.name, to: state.to.name,
+      fromText: $("from").value, toText: $("to").value,
+      departure: departureDate().toISOString(), km: p.driveKm,
+      stops: p.stops.map(function (s) { return { id: s.id, name: s.name, type: s.type, mapsQuery: s.mapsQuery || s.name }; }),
+      estCost: state.lastCost || { total: 0 }, mapsUrl: maps.url, truncated: maps.truncated
     };
   }
   function saveTrip(trip) {
     var trips = load(LS.trips, []);
-    trips.unshift(trip);
-    save(LS.trips, trips.slice(0, 20));
-    renderSaved();
+    trips.unshift(trip); save(LS.trips, trips.slice(0, 20));
+    renderNav(); renderVault();
   }
-  function renderSaved() {
-    var wish = getWish();
-    $("wishEmpty").hidden = wish.length > 0;
-    $("wishList").innerHTML = wish.map(function (w) {
-      return '<li><div class="li-main"><strong>' + esc(w.name) + '</strong><span class="small muted">' + esc(w.route) + '</span></div>' +
-        '<div class="li-actions"><button type="button" class="link-btn danger" data-unwish="' + esc(w.id) + '" aria-label="Remove ' + esc(w.name) + ' from wishlist">Remove</button></div></li>';
-    }).join("");
-    var trips = load(LS.trips, []);
-    $("tripEmpty").hidden = trips.length > 0;
-    $("tripList").innerHTML = trips.map(function (t) {
-      return '<li><div class="li-main"><strong>' + esc(t.from) + " → " + esc(t.to) + '</strong><span class="small muted">' +
-        esc(fmtDateTime(new Date(t.departure))) + " · " + t.stops.length + " stops · ~" + inr(t.estCost.total) + "</span></div>" +
-        '<div class="li-actions"><button type="button" class="link-btn" data-loadtrip="' + esc(t.id) + '">Load</button>' +
-        '<a class="link-btn" href="' + esc(t.mapsUrl) + '" target="_blank" rel="noopener">Maps</a>' +
-        '<button type="button" class="link-btn danger" data-deltrip="' + esc(t.id) + '" aria-label="Delete trip">✕</button></div></li>';
-    }).join("");
+  function renderNav() {
+    $("wishCount").textContent = getWish().length;
+    $("tripCount").textContent = load(LS.trips, []).length;
+    var prof = load(LS.profile, null);
+    $("profileLabel").textContent = prof && prof.name ? prof.name.split(" ")[0] : "Profile";
+    $("profileBtn").setAttribute("aria-label", prof ? "Signed in as " + prof.name + ". Open profile" : "Sign in");
+  }
+  function renderVault() {
+    var wish = getWish(), trips = load(LS.trips, []);
+    $("wishList").innerHTML = wish.length ? wish.map(function (w) {
+      return '<li><span>' + esc(w.name) + (w.corridor ? ' <small>' + esc(w.corridor) + "</small>" : "") + '</span><button type="button" class="btn-ghost sm" data-unwish="' + esc(w.id) + '" data-name="' + esc(w.name) + '">Remove</button></li>';
+    }).join("") : '<li class="muted">Tap ♡ on any stop to keep it here.</li>';
+    $("tripList").innerHTML = trips.length ? trips.map(function (t) {
+      return '<li><span>' + esc(t.from + " → " + t.to) + " <small>" + esc(fmtDateTime(new Date(t.departure))) + " · " + t.stops.length + ' stops</small></span><span class="row-actions"><button type="button" class="btn-ghost sm" data-load="' + t.id + '">Load</button><a class="btn-ghost sm" href="' + esc(t.mapsUrl) + '" target="_blank" rel="noopener">Maps</a><button type="button" class="btn-ghost sm" data-deltrip="' + t.id + '">Delete</button></span></li>';
+    }).join("") : '<li class="muted">Trips you open in Google Maps are saved here on this device.</li>';
   }
   function loadTrip(id) {
     var t = load(LS.trips, []).find(function (x) { return x.id === id; });
     if (!t) return;
-    $("departInput").value = toLocalInput(new Date(t.departure));
-    applyRoute(t.fromInput, t.toInput);
-    var curatedIds = curatedStops().map(function (s) { return s.id; });
-    state.selected = t.stops.filter(function (s) { return curatedIds.indexOf(s.id) !== -1; }).map(function (s) { return s.id; });
-    state.custom = t.stops.filter(function (s) { return s.type === "custom"; }).map(function (s) { return { id: s.id, type: "custom", name: s.name, mapsQuery: s.mapsQuery }; });
-    renderStops(); renderTimelineAndCost();
-    location.hash = "#planner";
-    toast("Trip loaded");
+    state.touched.depart = true;
+    $("depart").value = toLocalInput(new Date(t.departure));
+    applyRoute(t.fromText || t.from, t.toText || t.to);
+    var ids = allStops().map(function (s) { return s.id; });
+    state.selected = t.stops.filter(function (s) { return ids.indexOf(s.id) !== -1; }).map(function (s) { return s.id; });
+    state.custom = t.stops.filter(function (s) { return ids.indexOf(s.id) === -1; }).map(function (s) { return { id: s.id, type: "custom", stopType: s.type, name: s.name, mapsQuery: s.mapsQuery }; });
+    renderAll();
+    $("plan").scrollIntoView({ behavior: "smooth" });
+    toast("Loaded your trip to " + t.to + ".");
   }
 
-  /* ---------------- Profile / Quick Login ---------------- */
-  function getProfile() { return load(LS.profile, null); }
-  function renderProfile() {
-    var p = getProfile();
-    var b = $("navUser");
-    if (p && p.name) {
-      b.hidden = false;
-      b.textContent = "👋 " + p.name.split(" ")[0];
-      b.setAttribute("aria-label", "Signed in as " + p.name + ". Sign out");
-      b.title = "Sign out";
-    } else { b.hidden = true; }
-  }
-
+  /* ---------------- Maps hand-off & Quick Login ---------------- */
   function openMaps(url) {
     var w = window.open(url, "_blank", "noopener");
-    if (!w) window.location.href = url; // pop-up blocked (common on iOS in-app browsers)
+    if (!w) window.location.href = url; // pop-up blocked (common in in-app browsers)
   }
-
-  function onMapsClick() {
+  function onSyncClick() {
     var trip = currentTrip();
-    var stops = selectedStops();
-    if (stops.length > TB.MAX_WAYPOINTS) toast("Google Maps takes up to " + TB.MAX_WAYPOINTS + " stops in a link. The first " + TB.MAX_WAYPOINTS + " were added.");
-    var profile = getProfile();
+    if (trip.truncated) toast("Google Maps takes up to " + TB.MAX_WAYPOINTS + " stops in one link. The first " + TB.MAX_WAYPOINTS + " were added.");
+    var profile = load(LS.profile, null);
     if (profile) {
       openMaps(trip.mapsUrl);
       saveTrip(trip);
       TB.sendToDrive(buildPayload("trip_opened", profile, trip));
       return;
     }
+    state.pendingAfterLogin = "maps";
     openLogin();
   }
-
   function buildPayload(event, profile, trip) {
     return {
       eventId: uid(),
@@ -639,39 +952,50 @@
       trip: {
         from: trip.from, to: trip.to, departure: trip.departure, km: trip.km,
         stops: trip.stops.map(function (s) { return s.name; }),
-        estTotalINR: trip.estCost.total, travellers: +$("travellers").value || 1,
+        estTotalINR: trip.estCost.total, travellers: travellers(),
         mapsUrl: trip.mapsUrl
       }
     };
   }
 
-  /* Modal with focus trap */
-  function focusables() {
-    return Array.prototype.slice.call($("loginModal").querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+  function focusables(root) {
+    return Array.prototype.slice.call(root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
       .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
   }
-  function trap(e) {
-    if (e.key === "Escape") { closeLogin(); return; }
-    if (e.key !== "Tab") return;
-    var f = focusables(); if (!f.length) return;
+  function onKeydown(e) {
+    if (!$("lightbox").hidden) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowRight") { lb.i++; renderLightbox(); }
+      else if (e.key === "ArrowLeft") { lb.i--; renderLightbox(); }
+      else if (e.key === "Tab") trapIn($("lightbox"), e);
+      return;
+    }
+    if (!$("loginBackdrop").hidden) {
+      if (e.key === "Escape") closeLogin();
+      else if (e.key === "Tab") trapIn($("loginModal"), e);
+    }
+  }
+  function trapIn(root, e) {
+    var f = focusables(root); if (!f.length) return;
     var first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
   function openLogin() {
     lastFocus = document.activeElement;
+    var maps = state.pendingAfterLogin === "maps";
+    $("loginTitle").textContent = maps ? "Quick Login to Sync to Google Maps" : "Quick Login";
+    $("loginSubmit").textContent = maps ? "Sync & Open Google Maps →" : "Save my profile →";
+    $("loginSub").textContent = maps ? "Instant handoff. Your selected stops will load directly into Google Maps." : "Save your details once; next time your route opens straight in Google Maps.";
     $("loginBackdrop").hidden = false;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", trap);
+    document.body.classList.add("no-scroll");
     setTimeout(function () { $("lName").focus(); }, 30);
   }
   function closeLogin() {
     $("loginBackdrop").hidden = true;
-    document.body.style.overflow = "";
-    document.removeEventListener("keydown", trap);
+    document.body.classList.remove("no-scroll");
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-
   function setErr(inputId, msg) {
     var el = $(inputId);
     $(inputId + "Err").textContent = msg || "";
@@ -691,13 +1015,12 @@
     ok = consent && ok;
     return ok ? { name: name, phone: "+91" + phone, email: email.toLowerCase() } : null;
   }
-
   function onLoginSubmit(e) {
     e.preventDefault();
     var data = validateLogin();
     if (!data) {
-      var firstBad = $("loginForm").querySelector('[aria-invalid="true"]') || ($("lConsent").checked ? null : $("lConsent"));
-      if (firstBad) firstBad.focus();
+      var bad = $("loginForm").querySelector('[aria-invalid="true"]') || ($("lConsent").checked ? null : $("lConsent"));
+      if (bad) bad.focus();
       return;
     }
     var profile = {
@@ -707,168 +1030,193 @@
       createdAt: new Date().toISOString()
     };
     var trip = currentTrip();
+    var toMaps = state.pendingAfterLogin === "maps";
     // 1) Open Maps synchronously inside the submit gesture so pop-up blockers allow it.
-    openMaps(trip.mapsUrl);
+    if (toMaps) openMaps(trip.mapsUrl);
     // 2) Persist locally and sync in the background (non-blocking).
     save(LS.profile, profile);
-    saveTrip(trip);
-    TB.sendToDrive(buildPayload("login_and_trip", profile, trip));
+    if (toMaps) saveTrip(trip);
+    TB.sendToDrive(buildPayload(toMaps ? "login_and_trip" : "login", profile, trip));
     closeLogin();
-    renderProfile();
-    toast("Welcome, " + data.name.split(" ")[0] + "! Your route is open in Google Maps.");
+    renderNav();
+    toast(toMaps ? "Welcome, " + data.name.split(" ")[0] + "! Your route is open in Google Maps." : "Welcome, " + data.name.split(" ")[0] + "! You're signed in.");
+  }
+  function onProfileClick() {
+    var prof = load(LS.profile, null);
+    if (!prof) { state.pendingAfterLogin = "profile"; openLogin(); return; }
+    if (window.confirm("Signed in as " + prof.name + " (" + prof.phone + ").\n\nSign out on this device?")) {
+      localStorage.removeItem(LS.profile); renderNav(); toast("Signed out on this device.");
+    }
+  }
+
+  /* ---------------- Reminder ---------------- */
+  function armReminder(at, label) {
+    clearTimeout(reminderTimer);
+    var ms = at.getTime() - Date.now();
+    if (ms <= 0 || ms > 2147483647) return;
+    reminderTimer = setTimeout(function () {
+      var msg = "Time to get ready: " + label + " leaves in 30 minutes.";
+      try { if ("Notification" in window && Notification.permission === "granted") new Notification("Travel Buddy", { body: msg }); } catch (e) { /* ignore */ }
+      toast(msg);
+    }, ms);
+  }
+  function setReminder() {
+    var at = new Date(departureDate().getTime() - 30 * 60000);
+    if (at <= new Date()) { toast("Pick a departure at least 30 minutes from now."); return; }
+    var label = state.from.name + " → " + state.to.name;
+    var done = function () {
+      save(LS.reminder, { at: at.toISOString(), label: label });
+      armReminder(at, label);
+      $("remStatus").textContent = "Device reminder set for " + fmtDateTime(at) + ". Keep this tab open, or add it to Google Calendar.";
+    };
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().then(done, done);
+    else done();
+  }
+
+  /* ---------------- Custom stops ---------------- */
+  // Rough position along the drive by stop type, used only when we cannot
+  // recognise the town in a custom stop's name.
+  var TYPE_HINT = { breakfast: 0.2, scenic: 0.5, lunch: 0.65, tea: 0.8 };
+  // Highway towns we can place on the line between origin and destination.
+  var TOWNS = {
+    hosur: [12.7409, 77.8253], krishnagiri: [12.5186, 78.2137], ambur: [12.7904, 78.7166],
+    vellore: [12.9165, 79.1325], villupuram: [11.9401, 79.4861], tindivanam: [12.2340, 79.6550],
+    tiruvannamalai: [12.2253, 79.0747], gingee: [12.2530, 79.4170], auroville: [12.0052, 79.8106],
+    tumakuru: [13.3379, 77.1173], tumkur: [13.3379, 77.1173], kyatsandra: [13.3170, 77.1460], sira: [13.7450, 76.9090],
+    hiriyur: [13.9446, 76.6170], chitradurga: [14.2251, 76.3980], davanagere: [14.4644, 75.9218],
+    haveri: [14.7951, 75.3991], hubballi: [15.3647, 75.1240], hubli: [15.3647, 75.1240], dharwad: [15.4589, 75.0078],
+    belagavi: [15.8497, 74.4977], belgaum: [15.8497, 74.4977],
+    lonavala: [18.7546, 73.4062], khandala: [18.7600, 73.3800], pune: [18.5204, 73.8567],
+    satara: [17.6805, 74.0183], wai: [17.9524, 73.8916], panchgani: [17.9250, 73.8000],
+    gurugram: [28.4595, 77.0266], gurgaon: [28.4595, 77.0266], behror: [27.8886, 76.2860],
+    neemrana: [27.9894, 76.3846], kotputli: [27.7027, 76.1997], shahpura: [27.3893, 75.9595], amer: [26.9855, 75.8513]
+  };
+  function guessTown(text) {
+    var t = String(text || "").toLowerCase();
+    var hit = Object.keys(TOWNS).find(function (k) { return new RegExp("\\b" + k + "\\b").test(t); });
+    return hit ? { lat: TOWNS[hit][0], lng: TOWNS[hit][1] } : null;
+  }
+  function addCustom(e) {
+    e.preventDefault();
+    var name = $("customName").value.trim();
+    if (name.length < 2) { toast("Type a place name, e.g. 'Hosur' or 'Murugan Idli Shop, Krishnagiri'."); return; }
+    var type = $("customType").value;
+    var c = resolveCity(name);
+    var s = { id: "c-" + uid(), type: type, stopType: type, name: name, mapsQuery: c.place.mapsQuery || name };
+    var g = c.key ? c.place : guessTown(name);
+    if (g) { s.lat = g.lat; s.lng = g.lng; }
+    else s.hint = TYPE_HINT[type] != null ? TYPE_HINT[type] : 0.9;
+    state.custom.push(s);
+    $("customName").value = "";
+    renderAll();
+    toast("Added " + name + " to your route. Check its order in Google Maps.");
   }
 
   /* ---------------- Events ---------------- */
   function bind() {
-    $("routeForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      applyRoute($("fromInput").value, $("toInput").value);
-      document.getElementById("planner").scrollIntoView({ behavior: "smooth" });
-    });
-    $("swapBtn").addEventListener("click", function () {
-      var a = $("fromInput").value; $("fromInput").value = $("toInput").value; $("toInput").value = a;
-      applyRoute($("fromInput").value, $("toInput").value);
-    });
-    $("departInput").addEventListener("change", function () { state.departTouched = true; renderTimelineAndCost(); });
-    $("useBestTime").addEventListener("click", function () {
-      var best = TB.bestTimeToLeave(state.corridor, 0);
-      var d = departureDate();
-      var p = best.time.split(":");
-      d.setHours(+p[0], +p[1], 0, 0);
-      if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
-      $("departInput").value = toLocalInput(d);
-      renderTimelineAndCost();
-      toast("Departure set to " + fmtDateTime(d));
-    });
-
-    $("presetChips").addEventListener("click", function (e) {
-      var chip = e.target.closest(".chip"); if (!chip) return;
-      var c = CORRIDORS.filter(function (x) { return x.id === chip.getAttribute("data-corridor"); })[0];
-      applyRoute(c.from, c.to);
-    });
-
-    document.querySelector(".filter-row").addEventListener("click", function (e) {
-      var b = e.target.closest(".filter"); if (!b) return;
-      state.filter = b.getAttribute("data-filter");
-      document.querySelectorAll(".filter").forEach(function (f) {
-        var on = f === b; f.classList.toggle("active", on); f.setAttribute("aria-selected", String(on));
+    $("routeForm").addEventListener("submit", function (e) { e.preventDefault(); applyRoute($("from").value, $("to").value, { keepCustom: true }); $("plan").scrollIntoView({ behavior: "smooth" }); });
+    $("swapBtn").addEventListener("click", function () { var a = $("from").value; $("from").value = $("to").value; $("to").value = a; applyRoute($("from").value, $("to").value); });
+    $("depart").addEventListener("change", function () { state.touched.depart = true; renderAll(); });
+    $("travellers").addEventListener("change", function () { $("travellers").value = travellers(); renderCost(); });
+    $("travMinus").addEventListener("click", function () { $("travellers").value = Math.max(1, travellers() - 1); renderCost(); });
+    $("travPlus").addEventListener("click", function () { $("travellers").value = Math.min(12, travellers() + 1); renderCost(); });
+    ["cKm", "cMileage", "cFuel", "cToll", "cFood"].forEach(function (id) {
+      $(id).addEventListener("input", function () {
+        if (id === "cKm") { state.touched.km = true; renderAll(); return; }
+        if (id === "cToll") state.touched.toll = true;
+        if (id === "cFood") state.touched.food = true;
+        renderCost();
       });
-      renderStops();
     });
-
-    $("stopGrid").addEventListener("click", function (e) {
-      var add = e.target.closest("[data-toggle]");
-      if (add) {
-        var id = add.getAttribute("data-toggle");
-        var i = state.selected.indexOf(id);
-        if (i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
-        renderStops(); renderTimelineAndCost();
-        var again = $("stopGrid").querySelector('[data-toggle="' + id + '"]'); if (again) again.focus();
-        return;
-      }
-      var w = e.target.closest("[data-wish]");
-      if (w) {
-        var added = toggleWish(w.getAttribute("data-wish"), w.getAttribute("data-wish-name"));
-        setWishBtn(w, w.getAttribute("data-wish"));
-        toast(added ? "Saved to Wishlist ♥" : "Removed from Wishlist");
-      }
-    });
-    $("destWish").addEventListener("click", function () {
-      var b = $("destWish");
-      var added = toggleWish(b.getAttribute("data-wish"), b.getAttribute("data-wish-name"));
-      setWishBtn(b, b.getAttribute("data-wish"));
-      toast(added ? "Saved to Wishlist ♥" : "Removed from Wishlist");
-    });
-
-    $("customStopForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = $("customStopInput").value.trim().replace(/\s+/g, " ");
-      if (v.length < 3) { toast("Type a place name (3+ letters)."); return; }
-      state.custom.push({ id: "c-" + uid(), type: "custom", name: v, mapsQuery: v, costPP: 0 });
-      $("customStopInput").value = "";
-      renderTimelineAndCost();
-      toast("Added “" + v + "” to your route");
-    });
-
-    $("timeline").addEventListener("click", function (e) {
-      var r = e.target.closest("[data-remove]"); if (!r) return;
-      var id = r.getAttribute("data-remove");
-      state.selected = state.selected.filter(function (x) { return x !== id; });
-      state.custom = state.custom.filter(function (x) { return x.id !== id; });
-      renderStops(); renderTimelineAndCost();
-    });
-
-    ["fuelPrice", "mileage", "travellers"].forEach(function (id) { $(id).addEventListener("input", renderCost); });
-    $("tollAmt").addEventListener("input", function () { state.tollTouched = true; renderCost(); });
-    $("foodPP").addEventListener("input", function () { state.foodTouched = true; renderCost(); });
-    $("kmInput").addEventListener("input", function () { state.kmTouched = true; renderTimelineAndCost(); });
-
-    $("setReminder").addEventListener("click", setReminder);
-
-    $("wishList").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-unwish]"); if (!b) return;
-      save(LS.wish, getWish().filter(function (w) { return w.id !== b.getAttribute("data-unwish"); }));
-      renderSaved(); renderStops(); setWishBtn($("destWish"), $("destWish").getAttribute("data-wish"));
-    });
-    $("tripList").addEventListener("click", function (e) {
-      var l = e.target.closest("[data-loadtrip]"); if (l) { loadTrip(l.getAttribute("data-loadtrip")); return; }
-      var d = e.target.closest("[data-deltrip]");
-      if (d) { save(LS.trips, load(LS.trips, []).filter(function (t) { return t.id !== d.getAttribute("data-deltrip"); })); renderSaved(); }
-    });
-
-    $("saveTripBtn").addEventListener("click", function () { saveTrip(currentTrip()); toast("Trip saved on this device"); });
-    $("mapsBtn").addEventListener("click", onMapsClick);
-
+    $("customForm").addEventListener("submit", addCustom);
+    $("syncBtn").addEventListener("click", onSyncClick);
+    $("saveTripBtn").addEventListener("click", function () { saveTrip(currentTrip()); toast("Trip saved on this device."); });
     $("loginForm").addEventListener("submit", onLoginSubmit);
     $("loginClose").addEventListener("click", closeLogin);
     $("loginBackdrop").addEventListener("click", function (e) { if (e.target === $("loginBackdrop")) closeLogin(); });
-    $("lPhone").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 10); });
+    $("profileBtn").addEventListener("click", onProfileClick);
+    $("remBtn").addEventListener("click", setReminder);
+    $("lbClose").addEventListener("click", closeLightbox);
+    $("lbPrev").addEventListener("click", function () { lb.i--; renderLightbox(); });
+    $("lbNext").addEventListener("click", function () { lb.i++; renderLightbox(); });
+    $("lightbox").addEventListener("click", function (e) { if (e.target === $("lightbox") || e.target.classList.contains("lb-stage")) closeLightbox(); });
+    document.addEventListener("keydown", onKeydown);
 
-    $("navUser").addEventListener("click", function () {
-      if (window.confirm("Sign out of Travel Buddy on this device? Your saved trips stay here.")) {
-        save(LS.profile, null); renderProfile(); toast("Signed out");
-      }
+    // Swipe on the lightbox stage and inline galleries.
+    var sx = null, sTarget = null;
+    document.addEventListener("touchstart", function (e) { var st = e.target.closest(".g-stage, .lb-stage"); if (st) { sx = e.touches[0].clientX; sTarget = st; } }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (sx == null || !sTarget) return;
+      var dx = e.changedTouches[0].clientX - sx; var t = sTarget; sx = null; sTarget = null;
+      if (Math.abs(dx) < 40) return;
+      var step = dx < 0 ? 1 : -1;
+      if (t.classList.contains("lb-stage")) { lb.i += step; renderLightbox(); }
+      else { var gid = t.parentNode.id; showInline(gid, galleries[gid].i + step); }
+    }, { passive: true });
+
+    document.addEventListener("click", function (e) {
+      var el = e.target.closest("button, a"); if (!el) return;
+      var d = el.dataset;
+      if (d.corridor) { var c = CORRIDORS.find(function (x) { return x.id === d.corridor; }); state.touched.depart = false; applyRoute(c.from, c.to); $("plan").scrollIntoView({ behavior: "smooth" }); }
+      else if (d.gid && d.step) showInline(d.gid, galleries[d.gid].i + (+d.step));
+      else if (d.gid && d.i != null) showInline(d.gid, +d.i);
+      else if (d.lightbox) openLightbox(d.lightbox, galleries[d.lightbox].i);
+      else if (el.classList.contains("lb-thumb")) { lb.i = +d.k; renderLightbox(); }
+      else if (d.wish) toggleWish(d.wish, d.name);
+      else if (d.unwish) toggleWish(d.unwish, d.name);
+      else if (d.remove) { state.custom = state.custom.filter(function (s) { return s.id !== d.remove; }); renderAll(); }
+      else if (d.load) loadTrip(d.load);
+      else if (d.deltrip) { save(LS.trips, load(LS.trips, []).filter(function (t) { return t.id !== d.deltrip; })); renderNav(); renderVault(); }
     });
-
+    document.addEventListener("change", function (e) {
+      var id = e.target.getAttribute && e.target.getAttribute("data-toggle");
+      if (!id) return;
+      var i = state.selected.indexOf(id);
+      if (e.target.checked && i === -1) state.selected.push(id);
+      if (!e.target.checked && i !== -1) state.selected.splice(i, 1);
+      state.touched.food = false;
+      renderAll();
+    });
     window.addEventListener("online", function () { TB.flushQueue(); });
   }
 
-  /* ---------------- Init ---------------- */
-  function init() {
-    $("year").textContent = new Date().getFullYear();
-    // Images that failed before this script ran (e.g. the hero) get the fallback too.
-    document.querySelectorAll("img").forEach(function (img) {
-      if (img.complete && img.naturalWidth === 0 && img.src !== FALLBACK_IMG) { img.src = FALLBACK_IMG; img.classList.add("is-fallback"); }
-    });
-    $("cityList").innerHTML = Object.keys(CITIES).map(function (k) { return '<option value="' + esc(k) + '"></option>'; }).join("");
-    $("presetChips").innerHTML = CORRIDORS.map(function (c) {
-      return '<button type="button" class="chip" data-corridor="' + c.id + '" aria-pressed="false">' + esc(c.label) + "</button>";
+  function renderCorridorPills() {
+    $("corridorPills").innerHTML = CORRIDORS.map(function (c) {
+      return '<button type="button" class="corridor-pill" data-corridor="' + c.id + '" aria-pressed="false">' +
+        '<img src="' + wm(c.thumb, W.thumb) + '" alt="" loading="lazy" width="44" height="44">' +
+        '<span><small>' + esc(c.code) + "</small>" + esc(c.label) + "</span></button>";
     }).join("");
+    $("cityList").innerHTML = Object.keys(CITIES).map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
+  }
 
-    $("fuelPrice").value = DEFAULTS.fuelPrice;
-    $("mileage").value = DEFAULTS.mileage;
+  // Keep the sticky sync bar out of the way while the hero search is on screen.
+  function tuckSyncBar() {
+    var bar = document.querySelector(".syncbar"), hero = document.querySelector(".hero");
+    if (!bar || !hero || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (entries) {
+      var e = entries[0];
+      bar.classList.toggle("is-tucked", e.isIntersecting && e.intersectionRatio > 0.45);
+    }, { threshold: [0, 0.45, 1] }).observe(hero);
+  }
+
+  function init() {
+    // Hero image may already have failed before this script ran.
+    var hero = $("heroImg");
+    if (hero && hero.complete && hero.naturalWidth === 0) hero.src = FALLBACK_IMG;
+    $("cMileage").value = DEFAULTS.mileage;
+    $("cFuel").value = DEFAULTS.fuel;
     $("travellers").value = DEFAULTS.travellers;
-    $("departInput").value = toLocalInput(nextMorning("05:30"));
-    $("departInput").min = toLocalInput(new Date());
-
+    renderCorridorPills();
     bind();
-    renderProfile();
-
-    // Deep link support: ?from=Bengaluru&to=Goa
+    tuckSyncBar();
     var q = new URLSearchParams(location.search);
-    applyRoute(q.get("from") || "Bengaluru", q.get("to") || "Puducherry");
-
-    // Re-arm a pending reminder after reload
+    var from = q.get("from"), to = q.get("to");
+    if (from && to) applyRoute(from, to); else applyRoute("Bengaluru", "Puducherry");
+    renderVault();
     var r = load(LS.reminder, null);
-    if (r && new Date(r.at) > new Date()) {
-      armReminder(new Date(r.at), r.label);
-      $("reminderStatus").textContent = "Reminder set for " + fmtDateTime(new Date(r.at)) + ".";
-    }
-
-    // Retry any webhook payloads that failed while offline
+    if (r && new Date(r.at) > new Date()) armReminder(new Date(r.at), r.label);
     TB.flushQueue();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

@@ -3,277 +3,274 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Travel Buddy · Plan India road trips with the best breakfast, lunch &amp; scenic stops</title>
-  <meta name="description" content="Plan your India road trip in minutes. Pick Bengaluru to Puducherry, Goa or Coorg, choose breakfast, lunch and scenic coffee stops, see the best time to leave and the estimated trip cost, then open the full route in Google Maps.">
-  <meta name="keywords" content="road trip planner India, Bengaluru to Puducherry road trip, Bengaluru to Goa road trip, Bengaluru to Coorg, highway breakfast stops, FASTag toll estimate">
-  <meta name="theme-color" content="#0A6ABF">
+  <title>Travel Buddy · India's Road Trip Planner</title>
+  <meta name="description" content="Plan Indian road trips stop by stop: breakfast, scenic viewpoints, lunch and tea breaks, best time to leave, trip cost per head, and a one-tap hand-off to Google Maps.">
+  <meta name="theme-color" content="#080D1A">
   <link rel="canonical" href="https://travel-buddy-explorer.netlify.app/">
-
-  <!-- Open Graph / social -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Travel Buddy">
-  <meta property="og:title" content="Travel Buddy · Search → Find → Plan → Happy">
-  <meta property="og:description" content="India road trip explorer: curated breakfast, lunch and scenic stops, best time to leave, trip cost and one-tap Google Maps routing.">
-  <meta property="og:url" content="https://travel-buddy-explorer.netlify.app/">
-  <meta property="og:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Pangong%20Tso%202.jpg?width=1200">
-  <meta property="og:locale" content="en_IN">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@travel_buddy">
-  <meta name="twitter:title" content="Travel Buddy · India road trip explorer">
-  <meta name="twitter:description" content="Pick your route, stops and departure time. Open it in Google Maps in one tap.">
-  <meta name="twitter:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Pangong%20Tso%202.jpg?width=1200">
-
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Travel Buddy · Explore the unseen">
+  <meta property="og:description" content="India's road trip planner: curated highway stops, real photos, timings and costs, synced to Google Maps.">
+  <meta property="og:url" content="https://travel-buddy-explorer.netlify.app/">
+  <meta property="og:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Lonavla%20Lions%20point.jpg?width=1280">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap">
   <link rel="preconnect" href="https://commons.wikimedia.org">
-  <link rel="preconnect" href="https://upload.wikimedia.org">
+  <link rel="preconnect" href="https://thumb.wikimedia.org">
   <link rel="stylesheet" href="styles.css">
-  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Travel Buddy","url":"https://travel-buddy-explorer.netlify.app/","applicationCategory":"TravelApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}
-  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Travel Buddy","url":"https://travel-buddy-explorer.netlify.app/","applicationCategory":"TravelApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
 </head>
 <body>
-  <a class="skip-link" href="#planner">Skip to planner</a>
+  <a class="skip" href="#plan">Skip to trip plan</a>
+  <div class="ambient" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
 
-  <!-- ================= NAV ================= -->
-  <header class="nav-wrap">
-    <nav class="nav container" aria-label="Main">
-      <a class="brand" href="#top" aria-label="Travel Buddy home">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0A6ABF"/><path d="M8 21c3-7 6-10 8-10s5 3 8 10" fill="none" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="2.4" fill="#27A5A4"/></svg>
-        <span>Travel&nbsp;Buddy</span>
-      </a>
-      <ul class="nav-links">
-        <li><a href="#planner">Plan</a></li>
-        <li><a href="#stops">Stops</a></li>
-        <li><a href="#cost">Cost</a></li>
-        <li><a href="#saved">Wishlist</a></li>
-      </ul>
-      <button class="nav-user" id="navUser" type="button" hidden></button>
-    </nav>
+  <!-- Floating pill nav -->
+  <nav class="nav glass" aria-label="Main">
+    <a class="brand" href="#top" aria-label="Travel Buddy home"><span class="brand-mark" aria-hidden="true">◆</span>@TRAVEL_BUDDY</a>
+    <div class="nav-links">
+      <a href="#hero-corridors">Trending Corridors</a>
+      <a href="#vault">Saved Trips <span class="pill-count" id="tripCount">0</span></a>
+      <a href="#vault">Wishlist <span class="pill-count" id="wishCount">0</span></a>
+    </div>
+    <button type="button" class="nav-profile" id="profileBtn"><span class="avatar" aria-hidden="true">👤</span><span id="profileLabel">Profile</span></button>
+  </nav>
+
+  <!-- Section 1: Hero -->
+  <header class="hero" id="top">
+    <img class="hero-img" id="heroImg" src="https://commons.wikimedia.org/wiki/Special:FilePath/Lonavla%20Lions%20point.jpg?width=1920" alt="Sunset over the Western Ghats from Lion's Point, Lonavala" fetchpriority="high">
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <p class="micro micro-glow">EXPLORE THE UNSEEN</p>
+      <h1>India's Ultimate<br><span class="grad">Road Trip Planner</span></h1>
+      <p class="hero-sub">Breakfast, viewpoints, lunch and chai, timed to your departure and synced to Google Maps in one tap.</p>
+
+      <form class="route-card glass" id="routeForm" autocomplete="off">
+        <div class="field">
+          <label for="from">Origin</label>
+          <input id="from" name="from" list="cityList" placeholder="Bengaluru" required>
+        </div>
+        <button type="button" class="swap" id="swapBtn" aria-label="Swap origin and destination">⇄</button>
+        <div class="field">
+          <label for="to">Destination</label>
+          <input id="to" name="to" list="cityList" placeholder="Puducherry" required>
+        </div>
+        <div class="field">
+          <label for="depart">Departure time</label>
+          <input id="depart" name="depart" type="datetime-local">
+        </div>
+        <div class="field field-sm">
+          <label for="travellers">Travelers</label>
+          <input id="travellers" name="travellers" type="number" min="1" max="12" inputmode="numeric">
+        </div>
+        <button type="submit" class="btn-primary">Plan route →</button>
+        <datalist id="cityList"></datalist>
+      </form>
+
+      <div class="corridors" id="hero-corridors">
+        <p class="micro">TRENDING CORRIDORS</p>
+        <div class="corridor-pills" id="corridorPills"></div>
+      </div>
+    </div>
   </header>
 
-  <main id="top">
-    <!-- ================= HERO ================= -->
-    <section class="hero" aria-labelledby="heroTitle">
-      <img class="hero-img" id="heroImg" alt="Turquoise water of Pangong Tso lake framed by Himalayan mountains"
-           src="https://commons.wikimedia.org/wiki/Special:FilePath/Pangong%20Tso%202.jpg?width=1600"
-           data-fallback="hero" fetchpriority="high">
-      <div class="hero-shade" aria-hidden="true"></div>
-      <div class="hero-inner container">
-        <p class="eyebrow">Search → Find → Plan → Happy</p>
-        <h1 id="heroTitle">Your India road trip, planned before the first chai.</h1>
-        <p class="hero-sub">Pick a route, choose wholesome breakfast, lunch and scenic stops, see the cost and the best time to leave. No sign-up to plan.</p>
-
-        <form class="search-card" id="routeForm" novalidate aria-label="Plan a route">
-          <div class="field">
-            <label for="fromInput">From</label>
-            <input id="fromInput" name="from" list="cityList" autocomplete="off" required placeholder="e.g. Bengaluru" value="Bengaluru">
-          </div>
-          <button class="swap-btn" id="swapBtn" type="button" aria-label="Swap From and To">⇄</button>
-          <div class="field">
-            <label for="toInput">To</label>
-            <input id="toInput" name="to" list="cityList" autocomplete="off" required placeholder="e.g. Puducherry" value="Puducherry">
-          </div>
-          <div class="field field-sm">
-            <label for="departInput">Leave at</label>
-            <input id="departInput" name="depart" type="datetime-local" required>
-          </div>
-          <button class="btn btn-primary" type="submit">Find stops</button>
-          <datalist id="cityList"></datalist>
-        </form>
-
-        <div class="presets" role="group" aria-label="Popular routes">
-          <span class="presets-label">Popular:</span>
-          <div id="presetChips" class="chip-row"></div>
-        </div>
+  <main id="plan">
+    <!-- Corridor header -->
+    <section class="corridor-head">
+      <p class="micro" id="corridorEyebrow">ROUTE CORRIDOR</p>
+      <p class="via" id="corridorVia"></p>
+      <div class="stats">
+        <div class="stat glass"><p class="micro">DISTANCE</p><p class="stat-val" id="statKm">–</p></div>
+        <div class="stat glass"><p class="micro">DRIVE TIME</p><p class="stat-val" id="statDrive">–</p></div>
+        <div class="stat glass"><p class="micro">STOPS</p><p class="stat-val" id="statStops">–</p></div>
+        <div class="stat glass"><p class="micro">ARRIVE</p><p class="stat-val" id="statArrive">–</p></div>
       </div>
     </section>
 
-    <!-- ================= PLANNER ================= -->
-    <section id="planner" class="container section" aria-labelledby="routeTitle">
+    <!-- Section 2: Highway slot timeline -->
+    <section class="section" aria-labelledby="tlTitle">
       <div class="section-head">
-        <h2 id="routeTitle">Your route</h2>
-        <p id="routeSubtitle" class="muted"></p>
+        <p class="micro">02 // HIGHWAY SLOTS</p>
+        <h2 id="tlTitle">Your stops, in driving order</h2>
+        <p class="muted">Switch a stop off to drop it from the route. Timings update as you go.</p>
       </div>
+      <ol class="timeline">
+        <li class="tl-end"><span class="tl-pin" aria-hidden="true">●</span><span id="timelineStart"></span></li>
+        <li class="tl-stops"><div id="timeline" class="slots"></div></li>
+        <li class="tl-end"><span class="tl-pin tl-pin-end" aria-hidden="true">◆</span><span id="timelineEnd"></span></li>
+      </ol>
 
-      <div class="grid-3" id="summaryCards">
-        <article class="stat-card">
-          <h3>Distance</h3>
-          <p class="stat" id="statKm">–</p>
-          <p class="muted small" id="statKmNote">Estimated road distance</p>
-        </article>
-        <article class="stat-card">
-          <h3>Drive + stops</h3>
-          <p class="stat" id="statTime">–</p>
-          <p class="muted small" id="statArrive">Arrival –</p>
-        </article>
-        <article class="stat-card accent">
-          <h3>Best time to leave</h3>
-          <p class="stat" id="statLeave">–</p>
-          <p class="small" id="statLeaveWhy"></p>
-          <button class="btn btn-ghost btn-sm" id="useBestTime" type="button">Use this time</button>
-        </article>
-      </div>
-
-      <article class="dest-card" id="destCard" aria-labelledby="destName">
-        <div class="gallery" id="destGallery"></div>
-        <div class="dest-body">
-          <p class="eyebrow dark">Destination</p>
-          <h3 id="destName">–</h3>
-          <p id="destBlurb" class="muted"></p>
-          <div class="btn-row">
-            <button class="btn btn-ghost btn-sm" id="destWish" type="button" aria-pressed="false">♡ Save to Wishlist</button>
-          </div>
+      <form class="custom glass" id="customForm">
+        <p class="micro">ADD A CUSTOM STOP</p>
+        <div class="custom-row">
+          <label class="sr" for="customName">Place name</label>
+          <input id="customName" placeholder="e.g. Murugan Idli Shop, Krishnagiri" maxlength="80">
+          <label class="sr" for="customType">Stop type</label>
+          <select id="customType">
+            <option value="breakfast">Breakfast</option>
+            <option value="scenic">Scenic</option>
+            <option value="lunch">Lunch</option>
+            <option value="tea" selected>Tea &amp; rest</option>
+          </select>
+          <button type="submit" class="btn-ghost">Add stop</button>
         </div>
-      </article>
-    </section>
-
-    <!-- ================= STOP PICKER ================= -->
-    <section id="stops" class="container section" aria-labelledby="stopsTitle">
-      <div class="section-head">
-        <h2 id="stopsTitle">Pick your stops</h2>
-        <p class="muted">Tap “Add to route”. Stops are ordered along the highway automatically.</p>
-      </div>
-
-      <div class="filter-row" role="tablist" aria-label="Filter stops">
-        <button role="tab" class="filter active" data-filter="all" aria-selected="true">All</button>
-        <button role="tab" class="filter" data-filter="breakfast" aria-selected="false">🍳 Breakfast</button>
-        <button role="tab" class="filter" data-filter="lunch" aria-selected="false">🍛 Lunch</button>
-        <button role="tab" class="filter" data-filter="coffee" aria-selected="false">☕ Coffee &amp; Scenic</button>
-      </div>
-
-      <div id="stopGrid" class="stop-grid" aria-live="polite"></div>
-      <p id="noStops" class="empty" hidden>No curated stops for this route yet. Add your own below; we'll still build the Google Maps route.</p>
-
-      <form id="customStopForm" class="custom-stop" novalidate>
-        <label for="customStopInput">Add your own stop</label>
-        <div class="inline">
-          <input id="customStopInput" type="text" maxlength="80" placeholder="e.g. Hotel Saravana Bhavan, Krishnagiri">
-          <button class="btn btn-ghost" type="submit">Add stop</button>
-        </div>
-        <p class="muted small">Custom stops go into the Google Maps route in the order you add them, just before the destination.</p>
+        <p class="fine">We place a custom stop by the town in its name (e.g. Hosur, Hubballi, Satara). If we can't recognise the town, we place it by stop type. Check the order in Google Maps.</p>
       </form>
+
+      <article class="dest glass" id="destCard" hidden>
+        <header class="slot-head">
+          <div><p class="micro">DESTINATION</p><h3 id="destName"></h3></div>
+          <button type="button" class="wish" id="destWish" data-wish="" data-name="" aria-pressed="false" aria-label="Save destination to wishlist">♡</button>
+        </header>
+        <div id="destGallery"></div>
+        <p class="slot-blurb" id="destBlurb"></p>
+        <div id="destNote"></div>
+      </article>
     </section>
 
-    <!-- ================= ITINERARY ================= -->
-    <section id="itinerary" class="container section" aria-labelledby="itinTitle">
+    <!-- Section 3: Analytics board -->
+    <section class="section" aria-labelledby="anTitle">
       <div class="section-head">
-        <h2 id="itinTitle">Trip timeline</h2>
-        <p class="muted">Arrival times assume an average of <span id="speedLabel">55</span> km/h plus time spent at each stop.</p>
+        <p class="micro">03 // TRIP INTELLIGENCE</p>
+        <h2 id="anTitle">Leave smart. Split fair.</h2>
       </div>
-      <ol id="timeline" class="timeline"></ol>
+      <div class="board">
+        <article class="card glass">
+          <p class="micro">BEST TIME TO LEAVE</p>
+          <p class="big" id="bestTime">–</p>
+          <ul class="insights" id="insights"></ul>
+          <p class="fine">Rule-based guidance from typical traffic, seasons and sunset times. Not live data.</p>
+        </article>
+
+        <article class="card glass">
+          <p class="micro">LIVE COST ESTIMATE</p>
+          <div class="cost-hero">
+            <div><p class="big" id="costTotal">–</p><p class="muted">total, one way</p></div>
+            <div class="split">
+              <p class="micro">PER HEAD</p>
+              <p class="big accent" id="costPer">–</p>
+              <div class="stepper" role="group" aria-label="Split between travelers">
+                <button type="button" id="travMinus" aria-label="One fewer traveler">−</button>
+                <span><b id="travCount">2</b> people</span>
+                <button type="button" id="travPlus" aria-label="One more traveler">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="bar" id="bar0"><span class="bar-label"></span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val"></span><span class="bar-sub"></span></div>
+            <div class="bar" id="bar1"><span class="bar-label"></span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val"></span><span class="bar-sub"></span></div>
+            <div class="bar" id="bar2"><span class="bar-label"></span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-val"></span><span class="bar-sub"></span></div>
+          </div>
+          <details class="assume">
+            <summary>Edit assumptions</summary>
+            <div class="assume-grid">
+              <label>Distance (km)<input id="cKm" type="number" min="1" inputmode="numeric"></label>
+              <label>Mileage (km/L)<input id="cMileage" type="number" min="1" step="0.5" inputmode="decimal"></label>
+              <label>Fuel (₹/L)<input id="cFuel" type="number" min="0" step="0.5" inputmode="decimal"></label>
+              <label>Tolls (₹)<input id="cToll" type="number" min="0" inputmode="numeric"></label>
+              <label>Food (₹/person)<input id="cFood" type="number" min="0" inputmode="numeric"></label>
+            </div>
+            <p class="fine" id="tollNote"></p>
+          </details>
+          <p class="fine" id="costHeads" hidden></p>
+        </article>
+
+        <article class="card glass">
+          <p class="micro">30-MIN DEPARTURE REMINDER</p>
+          <p class="big sm" id="remWhen">–</p>
+          <p class="muted">We'll nudge you 30 minutes before you leave.</p>
+          <div class="btn-row">
+            <a class="btn-primary sm" id="calLink" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+            <button type="button" class="btn-ghost sm" id="remBtn">Remind me on this device</button>
+          </div>
+          <p class="fine" id="remStatus" role="status"></p>
+        </article>
+      </div>
     </section>
 
-    <!-- ================= COST + REMINDER ================= -->
-    <section id="cost" class="container section two-col">
-      <article class="panel" aria-labelledby="costTitle">
-        <h2 id="costTitle">Estimated trip cost <span class="tag">Estimate</span></h2>
-        <p class="muted small">One way. Every figure below is an editable assumption: change it to match your car and today's prices.</p>
-        <div class="form-grid">
-          <div class="field"><label for="fuelPrice">Fuel price (₹/litre)</label><input id="fuelPrice" type="number" min="0" step="0.5" inputmode="decimal"></div>
-          <div class="field"><label for="mileage">Car mileage (km/litre)</label><input id="mileage" type="number" min="1" step="0.5" inputmode="decimal"></div>
-          <div class="field"><label for="tollAmt">FASTag tolls, one way (₹)</label><input id="tollAmt" type="number" min="0" step="10" inputmode="numeric"></div>
-          <div class="field"><label for="travellers">Travellers</label><input id="travellers" type="number" min="1" max="12" step="1" inputmode="numeric"></div>
-          <div class="field"><label for="foodPP">Food per person (₹)</label><input id="foodPP" type="number" min="0" step="10" inputmode="numeric"></div>
-          <div class="field"><label for="kmInput">Distance (km)</label><input id="kmInput" type="number" min="0" step="1" inputmode="numeric"></div>
-        </div>
-        <dl class="cost-break" aria-live="polite">
-          <div><dt>Fuel</dt><dd id="cFuel">–</dd></div>
-          <div><dt>FASTag tolls</dt><dd id="cToll">–</dd></div>
-          <div><dt>Food</dt><dd id="cFood">–</dd></div>
-          <div class="total"><dt>Total</dt><dd id="cTotal">–</dd></div>
-          <div><dt>Per person</dt><dd id="cPP">–</dd></div>
-        </dl>
-        <p class="muted small" id="tollNote"></p>
-      </article>
-
-      <article class="panel" aria-labelledby="remTitle">
-        <h2 id="remTitle">30-minute pre-departure reminder</h2>
-        <p class="muted small">We'll nudge you 30 minutes before you leave. Browser reminders only work while this tab stays open, so add it to Google Calendar too.</p>
-        <p class="reminder-time" id="reminderTime">–</p>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="setReminder" type="button">Set browser reminder</button>
-          <a class="btn btn-ghost" id="gcalLink" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
-        </div>
-        <p class="small" id="reminderStatus" role="status"></p>
-      </article>
+    <!-- Vault: wishlist + saved trips -->
+    <section class="section" id="vault" aria-labelledby="vaultTitle">
+      <div class="section-head">
+        <p class="micro">04 // YOUR VAULT</p>
+        <h2 id="vaultTitle">Wishlist &amp; saved trips</h2>
+        <p class="muted">Stored on this device only.</p>
+      </div>
+      <div class="board two">
+        <article class="card glass"><p class="micro">WISHLIST</p><ul class="list" id="wishList"></ul></article>
+        <article class="card glass"><p class="micro">SAVED TRIPS</p><ul class="list" id="tripList"></ul></article>
+      </div>
     </section>
 
-    <!-- ================= WISHLIST & SAVED ================= -->
-    <section id="saved" class="container section two-col">
-      <article class="panel" aria-labelledby="wishTitle">
-        <h2 id="wishTitle">Wishlist</h2>
-        <ul id="wishList" class="mini-list"></ul>
-        <p id="wishEmpty" class="empty">Tap ♡ on any place to save it here.</p>
-      </article>
-      <article class="panel" aria-labelledby="tripsTitle">
-        <h2 id="tripsTitle">Saved trips</h2>
-        <ul id="tripList" class="mini-list"></ul>
-        <p id="tripEmpty" class="empty">Trips you open in Google Maps or save are kept here on this device.</p>
-      </article>
-    </section>
+    <footer class="footer">
+      <p>Photos: Wikimedia Commons contributors (CC BY-SA and other free licences). Open any photo in full screen for its source page. Hero: Lion's Point, Lonavala.</p>
+      <p>Distances, tolls and costs are estimates. Always follow road signs and local advisories. · <a href="privacy.html">Privacy</a></p>
+      <p>© 2026 Travel Buddy</p>
+    </footer>
   </main>
 
-  <footer class="footer container">
-    <p>© <span id="year"></span> Travel Buddy · @travel_buddy</p>
-    <p class="small muted">Photos: Wikimedia Commons contributors (CC BY-SA / public domain). Distances, times and costs are estimates; always check live traffic, road and weather conditions.</p>
-    <p class="small"><a href="privacy.html">Privacy notice</a></p>
-  </footer>
-
-  <!-- ================= BOTTOM GOOGLE MAPS SYNC BAR ================= -->
-  <div class="sync-bar" role="region" aria-label="Open route in Google Maps">
-    <div class="container sync-inner">
-      <div class="sync-text">
-        <strong id="syncRoute">Bengaluru → Puducherry</strong>
-        <span id="syncMeta" class="small">0 stops</span>
-      </div>
-      <div class="sync-actions">
-        <button class="btn btn-ghost btn-sm" id="saveTripBtn" type="button">Save trip</button>
-        <button class="btn btn-maps" id="mapsBtn" type="button">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-          Redirect to Google Maps
-        </button>
-      </div>
+  <!-- Section 4: Sticky sync bar -->
+  <div class="syncbar glass" role="region" aria-label="Route summary">
+    <div class="chain-wrap">
+      <p class="micro">YOUR ROUTE</p>
+      <p class="chain" id="chain"></p>
+      <p class="chain-meta" id="chainMeta"></p>
+    </div>
+    <div class="sync-actions">
+      <button type="button" class="btn-ghost sm" id="saveTripBtn">Save</button>
+      <button type="button" class="btn-primary glow" id="syncBtn">Sync &amp; Redirect to Google Maps →</button>
     </div>
   </div>
 
-  <!-- ================= QUICK LOGIN MODAL ================= -->
-  <div class="modal-backdrop" id="loginBackdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" aria-describedby="loginDesc" id="loginModal">
-      <button class="modal-close" id="loginClose" type="button" aria-label="Close">×</button>
-      <h2 id="loginTitle">Quick Login to Open in Google Maps</h2>
-      <p id="loginDesc" class="muted small">Three details and you're on the road. We save your trip so you can find it again.</p>
+  <!-- Quick Login modal -->
+  <div class="backdrop" id="loginBackdrop" hidden>
+    <div class="modal glass" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" aria-describedby="loginSub">
+      <button type="button" class="x" id="loginClose" aria-label="Close">×</button>
+      <div class="compass" aria-hidden="true"><span>📍</span></div>
+      <h2 id="loginTitle">Quick Login to Sync to Google Maps</h2>
+      <p class="muted" id="loginSub">Instant handoff. Your selected stops will load directly into Google Maps.</p>
       <form id="loginForm" novalidate>
         <div class="field">
-          <label for="lName">Full name</label>
-          <input id="lName" name="name" autocomplete="name" required maxlength="80">
+          <label for="lName">Full Name</label>
+          <input id="lName" autocomplete="name" maxlength="60" required>
           <p class="err" id="lNameErr" aria-live="polite"></p>
         </div>
         <div class="field">
-          <label for="lPhone">Phone number</label>
-          <div class="phone-wrap">
-            <span class="prefix" aria-hidden="true">+91</span>
-            <input id="lPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="10" placeholder="10-digit mobile">
-          </div>
+          <label for="lPhone">Phone</label>
+          <div class="prefix"><span>+91</span><input id="lPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="98765 43210" required></div>
           <p class="err" id="lPhoneErr" aria-live="polite"></p>
         </div>
         <div class="field">
-          <label for="lEmail">Email address</label>
-          <input id="lEmail" name="email" type="email" autocomplete="email" required maxlength="120">
+          <label for="lEmail">Email</label>
+          <input id="lEmail" type="email" autocomplete="email" maxlength="80" required>
           <p class="err" id="lEmailErr" aria-live="polite"></p>
         </div>
-        <div class="consent">
-          <input id="lConsent" type="checkbox" required>
-          <label for="lConsent">I agree that Travel Buddy may save these details and this trip, and contact me about it. See the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</label>
-        </div>
+        <label class="consent"><input type="checkbox" id="lConsent"> <span>I agree that Travel Buddy may save these details and this trip, and contact me about it. See the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
         <p class="err" id="lConsentErr" aria-live="polite"></p>
-        <button class="btn btn-maps btn-block" type="submit">Open my route in Google Maps</button>
+        <button type="submit" class="btn-primary glow wide" id="loginSubmit">Sync &amp; Open Google Maps →</button>
       </form>
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle" hidden>
+    <div class="lb-top">
+      <p class="micro" id="lbTitle"></p>
+      <span class="lb-count" id="lbCount"></span>
+      <button type="button" class="x" id="lbClose" aria-label="Close gallery">×</button>
+    </div>
+    <div class="lb-stage">
+      <button type="button" class="g-nav lb-prev" id="lbPrev" aria-label="Previous photo">‹</button>
+      <img id="lbImg" alt="">
+      <button type="button" class="g-nav lb-next" id="lbNext" aria-label="Next photo">›</button>
+    </div>
+    <div class="lb-meta"><span id="lbCap"></span> · <a id="lbCredit" href="#" target="_blank" rel="noopener">Photo source &amp; licence</a></div>
+    <div class="lb-strip" id="lbStrip"></div>
+  </div>
 
-  <script src="taskBrain.js" defer></script>
-  <script src="app.js" defer></script>
+  <div class="toast glass" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="taskBrain.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

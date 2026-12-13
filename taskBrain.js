@@ -1,8 +1,9 @@
 /* ==========================================================================
    Travel Buddy — taskBrain.js
-   Route intelligence: stop ordering, ETAs, cost maths, Google Maps URL,
-   departure advice, and the Google Drive (Apps Script) webhook with a
-   localStorage retry queue. No DOM access in this file.
+   Route intelligence: stop ordering, ETAs, daylight + season advice, cost
+   maths, Google Maps / Calendar URLs, and the Google Drive (Apps Script)
+   webhook with a localStorage retry queue. No DOM access in this file.
+   v2 (Dec 2026): adds tea stops, sunTimes() and departureInsights().
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -15,7 +16,7 @@
   var ROAD_FACTOR = 1.25; // straight-line km -> typical Indian highway km
   var MAX_WAYPOINTS = 9; // Google Maps URL (api=1) supports up to 9 waypoints
 
-  var DWELL_MIN = { breakfast: 35, lunch: 50, coffee: 20, scenic: 30, custom: 20 };
+  var DWELL_MIN = { breakfast: 35, lunch: 50, tea: 20, coffee: 20, scenic: 40, custom: 20 };
 
   /* ---------------- Geometry ---------------- */
   function toRad(d) { return (d * Math.PI) / 180; }
@@ -52,9 +53,16 @@
     withGeo.sort(function (a, b) {
       return progressAlong(origin, dest, a) - progressAlong(origin, dest, b);
     });
-    // Custom stops without coordinates keep the order the traveller added them,
-    // placed just before the destination.
-    return withGeo.concat(noGeo);
+    // Custom stops without coordinates: if they carry a progress hint (0..1,
+    // from the stop type), slot them in at that point; otherwise keep the
+    // order the traveller added them, just before the destination.
+    var hinted = noGeo.filter(function (s) { return s && typeof s.hint === "number"; });
+    var rest = noGeo.filter(function (s) { return !(s && typeof s.hint === "number"); });
+    if (!hinted.length) return withGeo.concat(rest);
+    var keyed = withGeo.map(function (s) { return { s: s, k: progressAlong(origin, dest, s) }; })
+      .concat(hinted.map(function (s) { return { s: s, k: s.hint }; }));
+    keyed.sort(function (a, b) { return a.k - b.k; });
+    return keyed.map(function (x) { return x.s; }).concat(rest);
   }
 
   /* ---------------- ETAs ---------------- */
@@ -125,6 +133,97 @@
       reason += " This is a long day; consider splitting it with an overnight halt.";
     }
     return { time: leave, reason: reason };
+  }
+
+
+  /* ---------------- Daylight (approximate solar maths, IST) ---------------- */
+  /**
+   * Sunrise/sunset for a lat/lng on a date, returned as Date objects.
+   * NOAA-style approximation, accurate to a few minutes; good enough for
+   * "will we arrive before dark?" advice.
+   */
+  function sunTimes(date, lat, lng) {
+    var rad = Math.PI / 180;
+    var start = Date.UTC(date.getFullYear(), 0, 0);
+    var day = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 86400000);
+    var g = 2 * Math.PI / 365 * (day - 1);
+    var eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) -
+      0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) -
+      0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) -
+      0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var cosH = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+    cosH = Math.max(-1, Math.min(1, cosH));
+    var ha = Math.acos(cosH) / rad;
+    var riseUTCmin = 720 - 4 * (lng + ha) - eqt;
+    var setUTCmin = 720 - 4 * (lng - ha) - eqt;
+    var base = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    return { sunrise: new Date(base + riseUTCmin * 60000), sunset: new Date(base + setUTCmin * 60000) };
+  }
+
+  /* ---------------- Departure insights (rule-based, not live data) ---------------- */
+  var SEASON = {
+    ghats: [
+      [[5, 6, 7, 8], "warn", "Monsoon in the Western Ghats: heavy rain, fog and occasional landslide closures. Drive in daylight only and check road status before leaving."],
+      [[9, 10, 11, 0, 1], "good", "Post-monsoon to winter: clear skies, green hills and comfortable driving weather."],
+      [[2, 3, 4], "ok", "Summer: hot afternoons on the plains. Start early and carry water."]
+    ],
+    tn_coast: [
+      [[9, 10, 11], "warn", "North-east monsoon on the Tamil Nadu coast (Oct–Dec): heavy showers and cyclone alerts are possible. Check IMD warnings."],
+      [[0, 1], "good", "Winter: the most pleasant months for this drive."],
+      [[2, 3, 4], "ok", "Summer: very hot after 11 AM on the plains. Breakfast early, rest at lunch."],
+      [[5, 6, 7, 8], "ok", "South-west monsoon brings light showers inland; the coast stays mostly dry."]
+    ],
+    north_plains: [
+      [[11, 0], "warn", "Winter fog on NH 48 is common at dawn. If visibility is poor, delay departure until about 7:30 AM."],
+      [[1, 2, 9, 10], "good", "Mild weather: the best season for a Delhi–Jaipur drive."],
+      [[3, 4, 5], "warn", "Peak summer: 40 °C+ by noon. Leave early and plan an indoor lunch."],
+      [[6, 7, 8], "ok", "Monsoon showers: roads stay open; watch for waterlogging near city exits."]
+    ]
+  };
+
+  function seasonAdvice(region, date) {
+    var rows = SEASON[region] || SEASON.ghats;
+    var m = date.getMonth();
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i][0].indexOf(m) !== -1) return { status: rows[i][1], text: rows[i][2] };
+    }
+    return { status: "ok", text: "Check the local forecast before you leave." };
+  }
+
+  /**
+   * @returns {Array<{key:string,label:string,status:"good"|"ok"|"warn",text:string}>}
+   */
+  function departureInsights(corridor, departure, arrival, dest) {
+    var out = [];
+    var h = departure.getHours() + departure.getMinutes() / 60;
+    var rush = (h >= 7.5 && h < 10.5) || (h >= 17 && h < 20.5);
+    var traffic = corridor && corridor.traffic ? corridor.traffic :
+      "City exits are slowest 7:30–10:30 AM and 5–8:30 PM.";
+    out.push({
+      key: "traffic", label: "Traffic",
+      status: rush ? "warn" : (h < 6.5 ? "good" : "ok"),
+      text: (rush ? "Your departure falls in peak city traffic. " : (h < 6.5 ? "Early start: you clear the city before the rush. " : "")) + traffic
+    });
+    var s = seasonAdvice(corridor && corridor.region, departure);
+    out.push({ key: "weather", label: "Season & weather", status: s.status, text: s.text });
+    if (dest && typeof dest.lat === "number") {
+      var st = sunTimes(arrival, dest.lat, dest.lng);
+      var sr = sunTimes(departure, dest.lat, dest.lng).sunrise;
+      var margin = Math.round((st.sunset - arrival) / 60000);
+      var darkStart = departure < sr;
+      var txt = "Sunset at your destination is about " + fmtClock(st.sunset) + ". ";
+      if (margin >= 90) txt += "You arrive with roughly " + Math.floor(margin / 60) + " h of daylight to spare.";
+      else if (margin >= 0) txt += "Arrival is close to sunset. Trim a stop to keep a buffer.";
+      else txt += "You would arrive after dark. Leave earlier or drop a stop.";
+      if (darkStart) txt += " The first stretch is before sunrise (" + fmtClock(sr) + "), so keep it to the expressway.";
+      out.push({ key: "light", label: "Daylight", status: margin >= 90 ? "good" : (margin >= 0 ? "ok" : "warn"), text: txt });
+    }
+    return out;
+  }
+
+  function fmtClock(d) {
+    return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
   }
 
   /* ---------------- Cost ---------------- */
@@ -251,6 +350,8 @@
     computeETAs: computeETAs,
     bestTimeToLeave: bestTimeToLeave,
     estimateCost: estimateCost,
+    sunTimes: sunTimes,
+    departureInsights: departureInsights,
     buildMapsUrl: buildMapsUrl,
     buildCalendarUrl: buildCalendarUrl,
     sendToDrive: sendToDrive,
